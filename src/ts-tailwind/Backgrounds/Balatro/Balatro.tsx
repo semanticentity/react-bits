@@ -1,13 +1,23 @@
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { Renderer, Program, Mesh, Triangle } from "ogl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface BalatroProps {
   spinRotation?: number;
   spinSpeed?: number;
   offset?: [number, number];
-  color1?: string;
-  color2?: string;
-  color3?: string;
   contrast?: number;
   lighting?: number;
   spinAmount?: number;
@@ -15,25 +25,52 @@ interface BalatroProps {
   spinEase?: number;
   isRotate?: boolean;
   mouseInteraction?: boolean;
+  className?: string;
 }
 
-function hexToVec4(hex: string): [number, number, number, number] {
-  let hexStr = hex.replace("#", "");
-  let r = 0,
+function hslToVec4(hsl: string): [number, number, number, number] {
+  if (!hsl) return [0, 0, 0, 1];
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
+
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
     g = 0,
-    b = 0,
-    a = 1;
-  if (hexStr.length === 6) {
-    r = parseInt(hexStr.slice(0, 2), 16) / 255;
-    g = parseInt(hexStr.slice(2, 4), 16) / 255;
-    b = parseInt(hexStr.slice(4, 6), 16) / 255;
-  } else if (hexStr.length === 8) {
-    r = parseInt(hexStr.slice(0, 2), 16) / 255;
-    g = parseInt(hexStr.slice(2, 4), 16) / 255;
-    b = parseInt(hexStr.slice(4, 6), 16) / 255;
-    a = parseInt(hexStr.slice(6, 8), 16) / 255;
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
   }
-  return [r, g, b, a];
+  r = r + m;
+  g = g + m;
+  b = b + m;
+
+  return [r, g, b, 1];
 }
 
 const vertexShader = `
@@ -122,9 +159,6 @@ export default function Balatro({
   spinRotation = -2.0,
   spinSpeed = 7.0,
   offset = [0.0, 0.0],
-  color1 = "#DE443B",
-  color2 = "#006BB4",
-  color3 = "#162325",
   contrast = 3.5,
   lighting = 0.4,
   spinAmount = 0.25,
@@ -132,8 +166,24 @@ export default function Balatro({
   spinEase = 1.0,
   isRotate = false,
   mouseInteraction = true,
+  className,
 }: BalatroProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [color1, setColor1] = useState("hsl(var(--primary))");
+  const [color2, setColor2] = useState("hsl(var(--secondary))");
+  const [color3, setColor3] = useState("hsl(var(--accent))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const secondary = computedStyle.getPropertyValue("--secondary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setColor1(`hsl(${primary})`);
+      setColor2(`hsl(${secondary})`);
+      setColor3(`hsl(${accent})`);
+    }
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -173,9 +223,9 @@ export default function Balatro({
         uSpinRotation: { value: spinRotation },
         uSpinSpeed: { value: spinSpeed },
         uOffset: { value: offset },
-        uColor1: { value: hexToVec4(color1) },
-        uColor2: { value: hexToVec4(color2) },
-        uColor3: { value: hexToVec4(color3) },
+        uColor1: { value: hslToVec4(color1) },
+        uColor2: { value: hslToVec4(color2) },
+        uColor3: { value: hslToVec4(color3) },
         uContrast: { value: contrast },
         uLighting: { value: lighting },
         uSpinAmount: { value: spinAmount },
@@ -226,8 +276,10 @@ export default function Balatro({
     pixelFilter,
     spinEase,
     isRotate,
-    mouseInteraction
+    mouseInteraction,
   ]);
 
-  return <div ref={containerRef} className="w-full h-full" />;
+  return (
+    <div ref={containerRef} className={cn("w-full h-full", className)} />
+  );
 }

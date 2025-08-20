@@ -1,5 +1,18 @@
-import { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import { useEffect, useRef, useState } from "react";
 import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
+import { cn } from "@/lib/utils";
 
 const VERT = `#version 300 es
 in vec2 position;
@@ -108,23 +121,38 @@ void main() {
 `;
 
 interface AuroraProps {
-  colorStops?: string[];
   amplitude?: number;
   blend?: number;
   time?: number;
   speed?: number;
+  className?: string;
 }
 
 export default function Aurora(props: AuroraProps) {
-  const {
-    colorStops = ["#5227FF", "#7cff67", "#5227FF"],
-    amplitude = 1.0,
-    blend = 0.5,
-  } = props;
+  const { amplitude = 1.0, blend = 0.5, className } = props;
   const propsRef = useRef<AuroraProps>(props);
   propsRef.current = props;
 
   const ctnDom = useRef<HTMLDivElement>(null);
+  const [colorStops, setColorStops] = useState([
+    "hsl(var(--primary))",
+    "hsl(var(--secondary))",
+    "hsl(var(--accent))",
+  ]);
+
+  useEffect(() => {
+    if (ctnDom.current) {
+      const computedStyle = getComputedStyle(ctnDom.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const secondary = computedStyle.getPropertyValue("--secondary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setColorStops([
+        `hsl(${primary})`,
+        `hsl(${secondary})`,
+        `hsl(${accent})`,
+      ]);
+    }
+  }, []);
 
   useEffect(() => {
     const ctn = ctnDom.current;
@@ -156,7 +184,7 @@ export default function Aurora(props: AuroraProps) {
 
     const geometry = new Triangle(gl);
     if (geometry.attributes.uv) {
-      delete (geometry.attributes).uv;
+      delete (geometry.attributes as any).uv;
     }
 
     const colorStopsArray = colorStops.map((hex) => {
@@ -187,7 +215,7 @@ export default function Aurora(props: AuroraProps) {
         program.uniforms.uTime.value = time * speed * 0.1;
         program.uniforms.uAmplitude.value = propsRef.current.amplitude ?? 1.0;
         program.uniforms.uBlend.value = propsRef.current.blend ?? blend;
-        const stops = propsRef.current.colorStops ?? colorStops;
+        const stops = colorStops;
         program.uniforms.uColorStops.value = stops.map((hex: string) => {
           const c = new Color(hex);
           return [c.r, c.g, c.b];
@@ -207,7 +235,7 @@ export default function Aurora(props: AuroraProps) {
       }
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [amplitude]);
+  }, [amplitude, blend, colorStops]);
 
-  return <div ref={ctnDom} className="w-full h-full" />;
+  return <div ref={ctnDom} className={cn("w-full h-full", className)} />;
 }

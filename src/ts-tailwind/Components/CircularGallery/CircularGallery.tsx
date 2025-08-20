@@ -1,5 +1,26 @@
+"use client";
+
+// Dependency: `ogl`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform } from "ogl";
 import { useEffect, useRef } from "react";
+
+import { cn } from "@/lib/utils";
 
 type GL = Renderer["gl"];
 
@@ -65,7 +86,7 @@ interface TitleProps {
   plane: Mesh;
   renderer: Renderer;
   text: string;
-  textColor?: string;
+  textColor: string;
   font?: string;
 }
 
@@ -78,7 +99,7 @@ class Title {
   font: string;
   mesh!: Mesh;
 
-  constructor({ gl, plane, renderer, text, textColor = "#545050", font = "30px sans-serif" }: TitleProps) {
+  constructor({ gl, plane, renderer, text, textColor, font = "30px sans-serif" }: TitleProps) {
     autoBind(this);
     this.gl = gl;
     this.plane = plane;
@@ -219,8 +240,8 @@ class Media {
   }
 
   createShader() {
-    const texture = new Texture(this.gl, { 
-      generateMipmaps: true
+    const texture = new Texture(this.gl, {
+      generateMipmaps: true,
     });
     this.program = new Program(this.gl, {
       depthTest: false,
@@ -248,12 +269,12 @@ class Media {
         uniform sampler2D tMap;
         uniform float uBorderRadius;
         varying vec2 vUv;
-        
+
         float roundedBoxSDF(vec2 p, vec2 b, float r) {
           vec2 d = abs(p) - b;
           return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0) - r;
         }
-        
+
         void main() {
           vec2 ratio = vec2(
             min((uPlaneSizes.x / uPlaneSizes.y) / (uImageSizes.x / uImageSizes.y), 1.0),
@@ -264,13 +285,13 @@ class Media {
             vUv.y * ratio.y + (1.0 - ratio.y) * 0.5
           );
           vec4 color = texture2D(tMap, uv);
-          
+
           float d = roundedBoxSDF(vUv - 0.5, vec2(0.5 - uBorderRadius), uBorderRadius);
-          
+
           // Smooth antialiasing for edges
           float edgeSmooth = 0.002;
           float alpha = 1.0 - smoothstep(-edgeSmooth, edgeSmooth, d);
-          
+
           gl_FragColor = vec4(color.rgb, alpha);
         }
       `,
@@ -376,11 +397,11 @@ class Media {
 interface AppConfig {
   items?: { image: string; text: string }[];
   bend?: number;
-  textColor?: string;
   borderRadius?: number;
   font?: string;
   scrollSpeed?: number;
   scrollEase?: number;
+  textColor: string;
 }
 
 class App {
@@ -419,11 +440,11 @@ class App {
     {
       items,
       bend = 1,
-      textColor = "#ffffff",
       borderRadius = 0,
       font = "bold 30px Figtree",
       scrollSpeed = 2,
       scrollEase = 0.05,
+      textColor,
     }: AppConfig
   ) {
     document.documentElement.classList.remove("no-js");
@@ -442,10 +463,10 @@ class App {
   }
 
   createRenderer() {
-    this.renderer = new Renderer({ 
+    this.renderer = new Renderer({
       alpha: true,
       antialias: true,
-      dpr: Math.min(window.devicePixelRatio || 1, 2)
+      dpr: Math.min(window.devicePixelRatio || 1, 2),
     });
     this.gl = this.renderer.gl;
     this.gl.clearColor(0, 0, 0, 0);
@@ -644,10 +665,9 @@ class App {
   }
 }
 
-interface CircularGalleryProps {
+interface CircularGalleryProps extends React.HTMLAttributes<HTMLDivElement> {
   items?: { image: string; text: string }[];
   bend?: number;
-  textColor?: string;
   borderRadius?: number;
   font?: string;
   scrollSpeed?: number;
@@ -655,29 +675,41 @@ interface CircularGalleryProps {
 }
 
 export default function CircularGallery({
+  className,
   items,
   bend = 3,
-  textColor = "#ffffff",
   borderRadius = 0.05,
   font = "bold 30px Figtree",
   scrollSpeed = 2,
   scrollEase = 0.05,
 }: CircularGalleryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!containerRef.current) return;
+
+    const computedStyle = getComputedStyle(containerRef.current);
+    const textColor = computedStyle.color || "hsl(var(--foreground))";
+
     const app = new App(containerRef.current, {
       items,
       bend,
-      textColor,
       borderRadius,
       font,
       scrollSpeed,
       scrollEase,
+      textColor,
     });
+
     return () => {
       app.destroy();
     };
-  }, [items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase]);
-  return <div className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing" ref={containerRef} />;
+  }, [items, bend, borderRadius, font, scrollSpeed, scrollEase]);
+
+  return (
+    <div
+      className={cn("w-full h-full overflow-hidden cursor-grab active:cursor-grabbing text-foreground", className)}
+      ref={containerRef}
+    />
+  );
 }

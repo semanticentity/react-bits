@@ -1,3 +1,15 @@
+"use client";
+
+// Installation: npm install three postprocessing
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useEffect, useRef, FC } from "react";
 import * as THREE from "three";
 import {
@@ -8,6 +20,7 @@ import {
   SMAAEffect,
   SMAAPreset,
 } from "postprocessing";
+import { cn } from "@/lib/utils";
 
 interface Distortion {
   uniforms: Record<string, { value: any }>;
@@ -62,6 +75,8 @@ interface HyperspeedOptions {
 
 interface HyperspeedProps {
   effectOptions?: Partial<HyperspeedOptions>;
+  className?: string;
+  colors?: Partial<Colors>;
 }
 
 const defaultOptions: HyperspeedOptions = {
@@ -1302,10 +1317,48 @@ class App {
   }
 }
 
-const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
+const Hyperspeed: FC<HyperspeedProps> = ({
+  effectOptions = {},
+  className,
+  colors,
+}) => {
+  const [dynamicColors, setDynamicColors] = useState<Partial<Colors>>({});
+
+  useEffect(() => {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const primary = new THREE.Color(
+      `hsl(${rootStyle.getPropertyValue("--primary").trim()})`
+    ).getHex();
+    const secondary = new THREE.Color(
+      `hsl(${rootStyle.getPropertyValue("--secondary").trim()})`
+    ).getHex();
+    const accent = new THREE.Color(
+      `hsl(${rootStyle.getPropertyValue("--accent").trim()})`
+    ).getHex();
+    const background = new THREE.Color(
+      `hsl(${rootStyle.getPropertyValue("--background").trim()})`
+    ).getHex();
+
+    setDynamicColors({
+      roadColor: new THREE.Color(background).lerp(new THREE.Color(0x080808), 0.5).getHex(),
+      islandColor: new THREE.Color(background).lerp(new THREE.Color(0x0a0a0a), 0.5).getHex(),
+      background: background,
+      shoulderLines: primary,
+      brokenLines: primary,
+      leftCars: [primary, secondary, accent],
+      rightCars: [primary, secondary, accent],
+      sticks: primary,
+    });
+  }, []);
+
   const mergedOptions: HyperspeedOptions = {
     ...defaultOptions,
     ...effectOptions,
+    colors: {
+      ...defaultOptions.colors,
+      ...dynamicColors,
+      ...colors,
+    },
   };
   const hyperspeed = useRef<HTMLDivElement>(null);
   const appRef = useRef<App | null>(null);
@@ -1343,7 +1396,7 @@ const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
   return (
     <div
       id="lights"
-      className="w-full h-full"
+      className={cn("w-full h-full", className)}
       ref={hyperspeed}
     ></div>
   );

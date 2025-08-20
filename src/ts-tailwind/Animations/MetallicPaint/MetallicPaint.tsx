@@ -1,6 +1,16 @@
 "use client";
 
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 type ShaderParams = {
   patternScale: number;
@@ -20,6 +30,8 @@ const defaultParams: ShaderParams = {
   speed: 0.3,
 };
 
+// This utility function is exported for use in your application to process images
+// before passing them to the MetallicPaint component.
 export function parseLogoImage(
   file: File
 ): Promise<{ imageData: ImageData; pngBlob: Blob }> {
@@ -45,7 +57,12 @@ export function parseLogoImage(
       let width = img.naturalWidth;
       let height = img.naturalHeight;
 
-      if (width > MAX_SIZE || height > MAX_SIZE || width < MIN_SIZE || height < MIN_SIZE) {
+      if (
+        width > MAX_SIZE ||
+        height > MAX_SIZE ||
+        width < MIN_SIZE ||
+        height < MIN_SIZE
+      ) {
         if (width > height) {
           if (width > MAX_SIZE) {
             height = Math.round((height * MAX_SIZE) / width);
@@ -151,7 +168,10 @@ export function parseLogoImage(
               continue;
             }
             const sumN =
-              getU(x + 1, y, u) + getU(x - 1, y, u) + getU(x, y + 1, u) + getU(x, y - 1, u);
+              getU(x + 1, y, u) +
+              getU(x - 1, y, u) +
+              getU(x, y + 1, u) +
+              getU(x, y - 1, u);
             newU[idx] = (C + sumN) / 4;
           }
         }
@@ -372,9 +392,11 @@ void main() {
 export default function MetallicPaint({
   imageData,
   params = defaultParams,
+  className,
 }: {
   imageData: ImageData;
-  params: ShaderParams;
+  params?: ShaderParams;
+  className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gl, setGl] = useState<WebGL2RenderingContext | null>(null);
@@ -574,7 +596,7 @@ export default function MetallicPaint({
         imageData?.height,
         0,
         gl.RGBA,
-        gl.UNSIGNED_BYTE,
+.
         imageData?.data
       );
 
@@ -590,5 +612,10 @@ export default function MetallicPaint({
     };
   }, [gl, uniforms, imageData]);
 
-  return <canvas ref={canvasRef} className="block w-full h-full object-contain" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className={cn("block w-full h-full object-contain", className)}
+    />
+  );
 }

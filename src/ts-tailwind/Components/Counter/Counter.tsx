@@ -1,5 +1,26 @@
-import { MotionValue, motion, useSpring, useTransform } from "motion/react";
+"use client";
+
+// Dependency: `motion`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
+import { MotionValue, motion, useSpring, useTransform } from "framer-motion";
 import { useEffect } from "react";
+
+import { cn } from "@/lib/utils";
 
 interface NumberProps {
   mv: MotionValue<number>;
@@ -8,9 +29,9 @@ interface NumberProps {
 }
 
 function Number({ mv, number, height }: NumberProps) {
-  let y = useTransform(mv, (latest) => {
-    let placeValue = latest % 10;
-    let offset = (10 + number - placeValue) % 10;
+  const y = useTransform(mv, (latest) => {
+    const placeValue = latest % 10;
+    const offset = (10 + number - placeValue) % 10;
     let memo = offset * height;
     if (offset > 5) {
       memo -= 10 * height;
@@ -18,44 +39,32 @@ function Number({ mv, number, height }: NumberProps) {
     return memo;
   });
 
-  const style: React.CSSProperties = {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  };
-
-  return <motion.span style={{ ...style, y }}>{number}</motion.span>;
+  return (
+    <motion.span className="absolute inset-0 flex items-center justify-center" style={{ y }}>
+      {number}
+    </motion.span>
+  );
 }
 
 interface DigitProps {
   place: number;
   value: number;
   height: number;
-  digitStyle?: React.CSSProperties;
 }
 
-function Digit({ place, value, height, digitStyle }: DigitProps) {
-  let valueRoundedToPlace = Math.floor(value / place);
-  let animatedValue = useSpring(valueRoundedToPlace);
+function Digit({ place, value, height }: DigitProps) {
+  const valueRoundedToPlace = Math.floor(value / place);
+  const animatedValue = useSpring(valueRoundedToPlace, {
+    damping: 20,
+    stiffness: 200,
+  });
 
   useEffect(() => {
     animatedValue.set(valueRoundedToPlace);
   }, [animatedValue, valueRoundedToPlace]);
 
-  const defaultStyle: React.CSSProperties = {
-    height,
-    position: "relative",
-    width: "1ch",
-    fontVariantNumeric: "tabular-nums",
-  };
-
   return (
-    <div style={{ ...defaultStyle, ...digitStyle }}>
+    <div style={{ height }} className="relative w-[1ch] [font-variant-numeric:tabular-nums]">
       {Array.from({ length: 10 }, (_, i) => (
         <Number key={i} mv={animatedValue} number={i} height={height} />
       ))}
@@ -63,111 +72,53 @@ function Digit({ place, value, height, digitStyle }: DigitProps) {
   );
 }
 
-interface CounterProps {
+interface CounterProps extends React.HTMLAttributes<HTMLDivElement> {
   value: number;
   fontSize?: number;
-  padding?: number;
   places?: number[];
-  gap?: number;
-  borderRadius?: number;
-  horizontalPadding?: number;
-  textColor?: string;
-  fontWeight?: React.CSSProperties["fontWeight"];
-  containerStyle?: React.CSSProperties;
-  counterStyle?: React.CSSProperties;
-  digitStyle?: React.CSSProperties;
-  gradientHeight?: number;
-  gradientFrom?: string;
-  gradientTo?: string;
-  topGradientStyle?: React.CSSProperties;
-  bottomGradientStyle?: React.CSSProperties;
+  counterClassName?: string;
 }
 
 export default function Counter({
   value,
   fontSize = 100,
-  padding = 0,
-  places = [100, 10, 1],
-  gap = 8,
-  borderRadius = 4,
-  horizontalPadding = 8,
-  textColor = "white",
-  fontWeight = "bold",
-  containerStyle,
-  counterStyle,
-  digitStyle,
-  gradientHeight = 16,
-  gradientFrom = "black",
-  gradientTo = "transparent",
-  topGradientStyle,
-  bottomGradientStyle,
+  places,
+  className,
+  counterClassName,
 }: CounterProps) {
-  const height = fontSize + padding;
+  const height = fontSize;
 
-  const defaultContainerStyle: React.CSSProperties = {
-    position: "relative",
-    display: "inline-block",
-  };
+  const finalPlaces =
+    places ??
+    [
+      ...Array(String(Math.floor(value)).length)
+        .fill(0)
+        .map((_, i, arr) => Math.pow(10, arr.length - 1 - i)),
+    ];
 
-  const defaultCounterStyle: React.CSSProperties = {
-    fontSize,
-    display: "flex",
-    gap: gap,
-    overflow: "hidden",
-    borderRadius: borderRadius,
-    paddingLeft: horizontalPadding,
-    paddingRight: horizontalPadding,
-    lineHeight: 1,
-    color: textColor,
-    fontWeight: fontWeight,
-  };
-
-  const gradientContainerStyle: React.CSSProperties = {
-    pointerEvents: "none",
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-  };
-
-  const defaultTopGradientStyle: React.CSSProperties = {
-    height: gradientHeight,
-    background: `linear-gradient(to bottom, ${gradientFrom}, ${gradientTo})`,
-  };
-
-  const defaultBottomGradientStyle: React.CSSProperties = {
-    position: "absolute",
-    bottom: 0,
-    width: "100%",
-    height: gradientHeight,
-    background: `linear-gradient(to top, ${gradientFrom}, ${gradientTo})`,
-  };
+  if (finalPlaces.length === 0) {
+    finalPlaces.push(1);
+  }
 
   return (
-    <div style={{ ...defaultContainerStyle, ...containerStyle }}>
-      <div style={{ ...defaultCounterStyle, ...counterStyle }}>
-        {places.map((place) => (
-          <Digit
-            key={place}
-            place={place}
-            value={value}
-            height={height}
-            digitStyle={digitStyle}
-          />
+    <div className={cn("relative inline-block", className)}>
+      <div
+        className={cn(
+          "flex overflow-hidden rounded-lg border border-border bg-card p-2 text-card-foreground",
+          counterClassName
+        )}
+        style={{
+          fontSize,
+          lineHeight: 1,
+        }}
+      >
+        {finalPlaces.map((place) => (
+          <Digit key={place} place={place} value={value} height={height} />
         ))}
       </div>
-      <div style={gradientContainerStyle}>
-        <div
-          style={topGradientStyle ? topGradientStyle : defaultTopGradientStyle}
-        />
-        <div
-          style={
-            bottomGradientStyle
-              ? bottomGradientStyle
-              : defaultBottomGradientStyle
-          }
-        />
+      <div className="pointer-events-none absolute inset-0">
+        <div className="h-1/3 bg-gradient-to-b from-card to-transparent" />
+        <div className="absolute bottom-0 h-1/3 w-full bg-gradient-to-t from-card to-transparent" />
       </div>
     </div>
   );

@@ -1,20 +1,33 @@
-import { useRef, useEffect } from "react";
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import { useRef, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 const LetterGlitch = ({
-  glitchColors = ["#2b4539", "#61dca3", "#61b3dc"],
   glitchSpeed = 50,
   centerVignette = false,
   outerVignette = true,
   smooth = true,
+  className,
 }: {
-  glitchColors: string[];
-  glitchSpeed: number;
-  centerVignette: boolean;
-  outerVignette: boolean;
-  smooth: boolean;
+  glitchSpeed?: number;
+  centerVignette?: boolean;
+  outerVignette?: boolean;
+  smooth?: boolean;
+  className?: string;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationRef = useRef<number | null>(null);
+  const [glitchColors, setGlitchColors] = useState<string[]>([]);
   const letters = useRef<
     {
       char: string;
@@ -26,6 +39,20 @@ const LetterGlitch = ({
   const grid = useRef({ columns: 0, rows: 0 });
   const context = useRef<CanvasRenderingContext2D | null>(null);
   const lastGlitchTime = useRef(Date.now());
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      const computedStyle = getComputedStyle(canvasRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const secondary = computedStyle.getPropertyValue("--secondary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setGlitchColors([
+        `hsl(${primary})`,
+        `hsl(${secondary})`,
+        `hsl(${accent})`,
+      ]);
+    }
+  }, []);
 
   const fontSize = 16;
   const charWidth = 10;
@@ -102,20 +129,49 @@ const LetterGlitch = ({
     return glitchColors[Math.floor(Math.random() * glitchColors.length)];
   };
 
-  const hexToRgb = (hex: string) => {
-    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
-    hex = hex.replace(shorthandRegex, (m, r, g, b) => {
-      return r + r + g + g + b + b;
-    });
+  const hslToRgb = (hsl: string) => {
+    if (!hsl) return null;
+    const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+    const sNormalized = s / 100;
+    const lNormalized = l / 100;
 
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result
-      ? {
-          r: parseInt(result[1], 16),
-          g: parseInt(result[2], 16),
-          b: parseInt(result[3], 16),
-        }
-      : null;
+    let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+      x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+      m = lNormalized - c / 2,
+      r = 0,
+      g = 0,
+      b = 0;
+
+    if (0 <= h && h < 60) {
+      r = c;
+      g = x;
+      b = 0;
+    } else if (60 <= h && h < 120) {
+      r = x;
+      g = c;
+      b = 0;
+    } else if (120 <= h && h < 180) {
+      r = 0;
+      g = c;
+      b = x;
+    } else if (180 <= h && h < 240) {
+      r = 0;
+      g = x;
+      b = c;
+    } else if (240 <= h && h < 300) {
+      r = x;
+      g = 0;
+      b = c;
+    } else if (300 <= h && h < 360) {
+      r = c;
+      g = 0;
+      b = x;
+    }
+    return {
+      r: Math.round((r + m) * 255),
+      g: Math.round((g + m) * 255),
+      b: Math.round((b + m) * 255),
+    };
   };
 
   const interpolateColor = (
@@ -216,8 +272,8 @@ const LetterGlitch = ({
         letter.colorProgress += 0.05;
         if (letter.colorProgress > 1) letter.colorProgress = 1;
 
-        const startRgb = hexToRgb(letter.color);
-        const endRgb = hexToRgb(letter.targetColor);
+        const startRgb = hslToRgb(letter.color);
+        const endRgb = hslToRgb(letter.targetColor);
         if (startRgb && endRgb) {
           letter.color = interpolateColor(
             startRgb,
@@ -251,7 +307,7 @@ const LetterGlitch = ({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !glitchColors.length) return;
 
     context.current = canvas.getContext("2d");
     resizeCanvas();
@@ -275,20 +331,21 @@ const LetterGlitch = ({
       window.removeEventListener("resize", handleResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glitchSpeed, smooth]);
+  }, [glitchSpeed, smooth, glitchColors]);
 
   return (
-    <div className="relative w-full h-full bg-black overflow-hidden">
+    <div
+      className={cn(
+        "relative w-full h-full bg-background overflow-hidden",
+        className
+      )}
+    >
       <canvas ref={canvasRef} className="block w-full h-full" />
       {outerVignette && (
-        <div
-          className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle,_rgba(0,0,0,0)_60%,_rgba(0,0,0,1)_100%)]"
-        ></div>
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle,_rgba(0,0,0,0)_60%,_rgba(0,0,0,1)_100%)]"></div>
       )}
       {centerVignette && (
-        <div
-          className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle,_rgba(0,0,0,0.8)_0%,_rgba(0,0,0,0)_60%)]"
-        ></div>
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle,_rgba(0,0,0,0.8)_0%,_rgba(0,0,0,0)_60%)]"></div>
       )}
     </div>
   );

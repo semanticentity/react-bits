@@ -1,21 +1,47 @@
-import React, { useRef, useEffect } from "react";
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface LightningProps {
-  hue?: number;
   xOffset?: number;
   speed?: number;
   intensity?: number;
   size?: number;
+  className?: string;
 }
 
 const Lightning: React.FC<LightningProps> = ({
-  hue = 230,
   xOffset = 0,
   speed = 1,
   intensity = 1,
   size = 1,
+  className,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hue, setHue] = useState(230);
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      const computedStyle = getComputedStyle(canvasRef.current);
+      const primaryColor = computedStyle
+        .getPropertyValue("--primary")
+        .trim();
+      if (primaryColor) {
+        const [h] = primaryColor.split(" ").map(Number);
+        setHue(h);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -196,7 +222,12 @@ const Lightning: React.FC<LightningProps> = ({
     };
   }, [hue, xOffset, speed, intensity, size]);
 
-  return <canvas ref={canvasRef} className="w-full h-full relative" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className={cn("w-full h-full relative", className)}
+    />
+  );
 };
 
 export default Lightning;

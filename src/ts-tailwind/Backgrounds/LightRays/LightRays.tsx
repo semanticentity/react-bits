@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useRef, useEffect, useState } from "react";
-import { Renderer, Program, Triangle, Mesh } from "ogl";
+import { Renderer, Program, Triangle, Mesh, Color } from "ogl";
+import { cn } from "@/lib/utils";
 
 export type RaysOrigin =
   | "top-center"
@@ -13,7 +26,6 @@ export type RaysOrigin =
 
 interface LightRaysProps {
   raysOrigin?: RaysOrigin;
-  raysColor?: string;
   raysSpeed?: number;
   lightSpread?: number;
   rayLength?: number;
@@ -27,17 +39,45 @@ interface LightRaysProps {
   className?: string;
 }
 
-const DEFAULT_COLOR = "#ffffff";
+const hslToRgb = (hsl: string): [number, number, number] => {
+  if (!hsl) return [1, 1, 1];
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
 
-const hexToRgb = (hex: string): [number, number, number] => {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m
-    ? [
-        parseInt(m[1], 16) / 255,
-        parseInt(m[2], 16) / 255,
-        parseInt(m[3], 16) / 255,
-      ]
-    : [1, 1, 1];
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
+    g = 0,
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  return [r + m, g + m, b + m];
 };
 
 const getAnchorAndDir = (
@@ -68,7 +108,6 @@ const getAnchorAndDir = (
 
 const LightRays: React.FC<LightRaysProps> = ({
   raysOrigin = "top-center",
-  raysColor = DEFAULT_COLOR,
   raysSpeed = 1,
   lightSpread = 1,
   rayLength = 2,
@@ -91,6 +130,15 @@ const LightRays: React.FC<LightRaysProps> = ({
   const cleanupFunctionRef = useRef<(() => void) | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
+  const [raysColor, setRaysColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setRaysColor(`hsl(${primary})`);
+    }
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -252,7 +300,7 @@ void main() {
         rayPos: { value: [0, 0] },
         rayDir: { value: [0, 1] },
 
-        raysColor: { value: hexToRgb(raysColor) },
+        raysColor: { value: hslToRgb(raysColor) },
         raysSpeed: { value: raysSpeed },
         lightSpread: { value: lightSpread },
         rayLength: { value: rayLength },
@@ -392,7 +440,7 @@ void main() {
     const u = uniformsRef.current;
     const renderer = rendererRef.current;
 
-    u.raysColor.value = hexToRgb(raysColor);
+    u.raysColor.value = hslToRgb(raysColor);
     u.raysSpeed.value = raysSpeed;
     u.lightSpread.value = lightSpread;
     u.rayLength.value = rayLength;
@@ -440,7 +488,11 @@ void main() {
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full pointer-events-none z-[3] overflow-hidden relative ${className}`.trim()}
+      className={cn(
+        "w-full h-full pointer-events-none z-[3] overflow-hidden relative",
+        className
+      )}
+      {...rest}
     />
   );
 };

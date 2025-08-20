@@ -1,3 +1,22 @@
+"use client";
+
+// Dependency: `motion`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   animate,
@@ -5,7 +24,9 @@ import {
   useMotionValue,
   useMotionValueEvent,
   useTransform,
-} from "motion/react";
+} from "framer-motion";
+
+import { cn } from "@/lib/utils";
 
 const MAX_OVERFLOW = 50;
 
@@ -18,22 +39,22 @@ interface ElasticSliderProps {
   stepSize?: number;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  valueClassName?: string;
 }
 
 const ElasticSlider: React.FC<ElasticSliderProps> = ({
   defaultValue = 50,
   startingValue = 0,
   maxValue = 100,
-  className = "",
+  className,
   isStepped = false,
   stepSize = 1,
   leftIcon = <>-</>,
   rightIcon = <>+</>,
+  valueClassName,
 }) => {
   return (
-    <div
-      className={`flex flex-col items-center justify-center gap-4 w-48 ${className}`}
-    >
+    <div className={cn("flex w-48 flex-col items-center justify-center gap-4", className)}>
       <Slider
         defaultValue={defaultValue}
         startingValue={startingValue}
@@ -42,6 +63,7 @@ const ElasticSlider: React.FC<ElasticSliderProps> = ({
         stepSize={stepSize}
         leftIcon={leftIcon}
         rightIcon={rightIcon}
+        valueClassName={valueClassName}
       />
     </div>
   );
@@ -55,6 +77,7 @@ interface SliderProps {
   stepSize: number;
   leftIcon: React.ReactNode;
   rightIcon: React.ReactNode;
+  valueClassName?: string;
 }
 
 const Slider: React.FC<SliderProps> = ({
@@ -65,6 +88,7 @@ const Slider: React.FC<SliderProps> = ({
   stepSize,
   leftIcon,
   rightIcon,
+  valueClassName,
 }) => {
   const [value, setValue] = useState<number>(defaultValue);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -98,9 +122,7 @@ const Slider: React.FC<SliderProps> = ({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.buttons > 0 && sliderRef.current) {
       const { left, width } = sliderRef.current.getBoundingClientRect();
-      let newValue =
-        startingValue +
-        ((e.clientX - left) / width) * (maxValue - startingValue);
+      let newValue = startingValue + ((e.clientX - left) / width) * (maxValue - startingValue);
       if (isStepped) {
         newValue = Math.round(newValue / stepSize) * stepSize;
       }
@@ -144,9 +166,7 @@ const Slider: React.FC<SliderProps> = ({
             transition: { duration: 0.25 },
           }}
           style={{
-            x: useTransform(() =>
-              region === "left" ? -overflow.get() / scale.get() : 0
-            ),
+            x: useTransform(() => (region === "left" ? -overflow.get() / scale.get() : 0)),
           }}
         >
           {leftIcon}
@@ -154,7 +174,7 @@ const Slider: React.FC<SliderProps> = ({
 
         <div
           ref={sliderRef}
-          className="relative flex w-full max-w-xs flex-grow cursor-grab touch-none select-none items-center py-4"
+          className="relative flex w-full max-w-xs cursor-grab touch-none select-none items-center py-4"
           onPointerMove={handlePointerMove}
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
@@ -171,8 +191,7 @@ const Slider: React.FC<SliderProps> = ({
               scaleY: useTransform(overflow, [0, MAX_OVERFLOW], [1, 0.8]),
               transformOrigin: useTransform(() => {
                 if (sliderRef.current) {
-                  const { left, width } =
-                    sliderRef.current.getBoundingClientRect();
+                  const { left, width } = sliderRef.current.getBoundingClientRect();
                   return clientX.get() < left + width / 2 ? "right" : "left";
                 }
                 return "center";
@@ -183,9 +202,9 @@ const Slider: React.FC<SliderProps> = ({
             }}
             className="flex flex-grow"
           >
-            <div className="relative h-full flex-grow overflow-hidden rounded-full bg-gray-400">
+            <div className="relative h-full flex-grow overflow-hidden rounded-full bg-muted">
               <div
-                className="absolute h-full bg-gray-500 rounded-full"
+                className="absolute h-full rounded-full bg-primary"
                 style={{ width: `${getRangePercentage()}%` }}
               />
             </div>
@@ -198,15 +217,18 @@ const Slider: React.FC<SliderProps> = ({
             transition: { duration: 0.25 },
           }}
           style={{
-            x: useTransform(() =>
-              region === "right" ? overflow.get() / scale.get() : 0
-            ),
+            x: useTransform(() => (region === "right" ? overflow.get() / scale.get() : 0)),
           }}
         >
           {rightIcon}
         </motion.div>
       </motion.div>
-      <p className="absolute text-gray-400 transform -translate-y-4 text-xs font-medium tracking-wide">
+      <p
+        className={cn(
+          "absolute -translate-y-4 text-xs font-medium tracking-wide text-muted-foreground",
+          valueClassName
+        )}
+      >
         {Math.round(value)}
       </p>
     </>

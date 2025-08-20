@@ -1,7 +1,19 @@
-'use client';
-import React, { useRef, useEffect, useCallback, useMemo } from "react";
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import { gsap } from "gsap";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
+import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(InertiaPlugin);
 
@@ -27,8 +39,6 @@ interface Dot {
 export interface DotGridProps {
   dotSize?: number;
   gap?: number;
-  baseColor?: string;
-  activeColor?: string;
   proximity?: number;
   speedTrigger?: number;
   shockRadius?: number;
@@ -40,21 +50,54 @@ export interface DotGridProps {
   style?: React.CSSProperties;
 }
 
-function hexToRgb(hex: string) {
-  const m = hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-  if (!m) return { r: 0, g: 0, b: 0 };
-  return {
-    r: parseInt(m[1], 16),
-    g: parseInt(m[2], 16),
-    b: parseInt(m[3], 16),
-  };
+function hslToRgb(hsl: string) {
+  if (!hsl) return { r: 0, g: 0, b: 0 };
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
+
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
+    g = 0,
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  r = Math.round((r + m) * 255);
+  g = Math.round((g + m) * 255);
+  b = Math.round((b + m) * 255);
+
+  return { r, g, b };
 }
 
 const DotGrid: React.FC<DotGridProps> = ({
   dotSize = 16,
   gap = 32,
-  baseColor = "#5227FF",
-  activeColor = "#5227FF",
   proximity = 150,
   speedTrigger = 100,
   shockRadius = 250,
@@ -79,8 +122,21 @@ const DotGrid: React.FC<DotGridProps> = ({
     lastY: 0,
   });
 
-  const baseRgb = useMemo(() => hexToRgb(baseColor), [baseColor]);
-  const activeRgb = useMemo(() => hexToRgb(activeColor), [activeColor]);
+  const [baseColor, setBaseColor] = useState("hsl(var(--primary))");
+  const [activeColor, setActiveColor] = useState("hsl(var(--accent))");
+
+  useEffect(() => {
+    if (wrapperRef.current) {
+      const computedStyle = getComputedStyle(wrapperRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setBaseColor(`hsl(${primary})`);
+      setActiveColor(`hsl(${accent})`);
+    }
+  }, []);
+
+  const baseRgb = useMemo(() => hslToRgb(baseColor), [baseColor]);
+  const activeRgb = useMemo(() => hslToRgb(activeColor), [activeColor]);
 
   const circlePath = useMemo(() => {
     if (typeof window === "undefined" || !window.Path2D) return null;
@@ -288,7 +344,10 @@ const DotGrid: React.FC<DotGridProps> = ({
 
   return (
     <section
-      className={`p-4 flex items-center justify-center h-full w-full relative ${className}`}
+      className={cn(
+        "p-4 flex items-center justify-center h-full w-full relative",
+        className
+      )}
       style={style}
     >
       <div ref={wrapperRef} className="w-full h-full relative">

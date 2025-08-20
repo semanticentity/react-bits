@@ -1,17 +1,70 @@
+"use client";
+
+// Installation: npm install three @react-three/fiber
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 /* eslint-disable react/no-unknown-property */
-import React, { forwardRef, useMemo, useRef, useLayoutEffect } from "react";
+import React, {
+  forwardRef,
+  useMemo,
+  useRef,
+  useLayoutEffect,
+  useState,
+  useEffect,
+} from "react";
 import { Canvas, useFrame, useThree, RootState } from "@react-three/fiber";
 import { Color, Mesh, ShaderMaterial } from "three";
 import { IUniform } from "three";
+import { cn } from "@/lib/utils";
 
 type NormalizedRGB = [number, number, number];
 
-const hexToNormalizedRGB = (hex: string): NormalizedRGB => {
-  const clean = hex.replace("#", "");
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  return [r, g, b];
+const hslToNormalizedRGB = (hsl: string): NormalizedRGB => {
+  if (!hsl) return [0, 0, 0];
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
+
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
+    g = 0,
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  return [r + m, g + m, b + m];
 };
 
 interface UniformValue<T = number | Color> {
@@ -128,26 +181,35 @@ SilkPlane.displayName = "SilkPlane";
 export interface SilkProps {
   speed?: number;
   scale?: number;
-  color?: string;
   noiseIntensity?: number;
   rotation?: number;
+  className?: string;
 }
 
 const Silk: React.FC<SilkProps> = ({
   speed = 5,
   scale = 1,
-  color = "#7B7481",
   noiseIntensity = 1.5,
   rotation = 0,
+  className,
 }) => {
   const meshRef = useRef<Mesh>(null);
+  const [color, setColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (meshRef.current) {
+      const computedStyle = getComputedStyle(meshRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setColor(`hsl(${primary})`);
+    }
+  }, []);
 
   const uniforms = useMemo<SilkUniforms>(
     () => ({
       uSpeed: { value: speed },
       uScale: { value: scale },
       uNoiseIntensity: { value: noiseIntensity },
-      uColor: { value: new Color(...hexToNormalizedRGB(color)) },
+      uColor: { value: new Color(...hslToNormalizedRGB(color)) },
       uRotation: { value: rotation },
       uTime: { value: 0 },
     }),
@@ -155,7 +217,11 @@ const Silk: React.FC<SilkProps> = ({
   );
 
   return (
-    <Canvas dpr={[1, 2]} frameloop="always">
+    <Canvas
+      dpr={[1, 2]}
+      frameloop="always"
+      className={cn("w-full h-full", className)}
+    >
       <SilkPlane ref={meshRef} uniforms={uniforms} />
     </Canvas>
   );

@@ -1,3 +1,15 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, {
   Children,
   cloneElement,
@@ -11,6 +23,7 @@ import React, {
   useRef,
 } from "react";
 import gsap from "gsap";
+import { cn } from "@/lib/utils";
 
 export interface CardSwapProps {
   width?: number | string;
@@ -23,6 +36,7 @@ export interface CardSwapProps {
   skewAmount?: number;
   easing?: "linear" | "elastic";
   children: ReactNode;
+  className?: string;
 }
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -34,7 +48,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       {...rest}
-      className={`absolute top-1/2 left-1/2 rounded-xl border border-white bg-black [transform-style:preserve-3d] [will-change:transform] [backface-visibility:hidden] ${customClass ?? ""} ${rest.className ?? ""}`.trim()}
+      className={cn(
+        "absolute top-1/2 left-1/2 rounded-xl border border-border bg-card [transform-style:preserve-3d] [will-change:transform] [backface-visibility:hidden]",
+        customClass,
+        rest.className
+      )}
     />
   )
 );
@@ -84,6 +102,7 @@ const CardSwap: React.FC<CardSwapProps> = ({
   skewAmount = 6,
   easing = "elastic",
   children,
+  className,
 }) => {
   const config =
     easing === "elastic"
@@ -234,7 +253,10 @@ const CardSwap: React.FC<CardSwapProps> = ({
   return (
     <div
       ref={container}
-      className="absolute bottom-0 right-0 transform translate-x-[5%] translate-y-[20%] origin-bottom-right perspective-[900px] overflow-visible max-[768px]:translate-x-[25%] max-[768px]:translate-y-[25%] max-[768px]:scale-[0.75] max-[480px]:translate-x-[25%] max-[480px]:translate-y-[25%] max-[480px]:scale-[0.55]"
+      className={cn(
+        "absolute bottom-0 right-0 transform translate-x-[5%] translate-y-[20%] origin-bottom-right perspective-[900px] overflow-visible max-[768px]:translate-x-[25%] max-[768px]:translate-y-[25%] max-[768px]:scale-[0.75] max-[480px]:translate-x-[25%] max-[480px]:translate-y-[25%] max-[480px]:scale-[0.55]",
+        className
+      )}
       style={{ width, height }}
     >
       {rendered}

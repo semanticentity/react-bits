@@ -1,6 +1,19 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect, ReactNode } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -17,6 +30,7 @@ interface AnimatedContentProps {
   threshold?: number;
   delay?: number;
   onComplete?: () => void;
+  className?: string;
 }
 
 const AnimatedContent: React.FC<AnimatedContentProps> = ({
@@ -32,6 +46,7 @@ const AnimatedContent: React.FC<AnimatedContentProps> = ({
   threshold = 0.1,
   delay = 0,
   onComplete,
+  className,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -83,7 +98,11 @@ const AnimatedContent: React.FC<AnimatedContentProps> = ({
     onComplete,
   ]);
 
-  return <div ref={ref}>{children}</div>;
+  return (
+    <div ref={ref} className={cn(className)}>
+      {children}
+    </div>
+  );
 };
 
 export default AnimatedContent;

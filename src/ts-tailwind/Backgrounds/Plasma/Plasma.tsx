@@ -1,8 +1,20 @@
-import React, { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useEffect, useRef, useState } from "react";
 import { Renderer, Program, Mesh, Triangle } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface PlasmaProps {
-  color?: string;
   speed?: number;
   direction?: "forward" | "reverse" | "pingpong";
   scale?: number;
@@ -10,14 +22,45 @@ interface PlasmaProps {
   mouseInteractive?: boolean;
 }
 
-const hexToRgb = (hex: string): [number, number, number] => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!result) return [1, 0.5, 0.2];
-  return [
-    parseInt(result[1], 16) / 255,
-    parseInt(result[2], 16) / 255,
-    parseInt(result[3], 16) / 255,
-  ];
+const hslToRgb = (hsl: string): [number, number, number] => {
+  if (!hsl) return [1, 0.5, 0.2];
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
+
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
+    g = 0,
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  return [r + m, g + m, b + m];
 };
 
 const vertex = `#version 300 es
@@ -93,21 +136,31 @@ void main() {
 }`;
 
 export const Plasma: React.FC<PlasmaProps> = ({
-  color = "#ffffff",
   speed = 1,
   direction = "forward",
   scale = 1,
   opacity = 1,
   mouseInteractive = true,
+  className,
+  ...props
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mousePos = useRef({ x: 0, y: 0 });
+  const [color, setColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setColor(`hsl(${primary})`);
+    }
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const useCustomColor = color ? 1.0 : 0.0;
-    const customColorRgb = color ? hexToRgb(color) : [1, 1, 1];
+    const customColorRgb = color ? hslToRgb(color) : [1, 1, 1];
 
     const directionMultiplier = direction === "reverse" ? -1.0 : 1.0;
 
@@ -204,7 +257,8 @@ export const Plasma: React.FC<PlasmaProps> = ({
   return (
     <div
       ref={containerRef}
-      className="w-full h-full relative overflow-hidden"
+      className={cn("w-full h-full relative overflow-hidden", className)}
+      {...props}
     />
   );
 };

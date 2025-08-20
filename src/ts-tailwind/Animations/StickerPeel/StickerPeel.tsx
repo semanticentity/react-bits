@@ -1,6 +1,19 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useRef, useEffect, useMemo, CSSProperties } from "react";
 import { gsap } from "gsap";
 import { Draggable } from "gsap/Draggable";
+import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(Draggable);
 
@@ -105,36 +118,36 @@ const StickerPeel: React.FC<StickerPeelProps> = ({
     const handleResize = () => {
       if (draggableInstanceRef.current) {
         draggableInstanceRef.current.update();
-        
+
         const currentX = gsap.getProperty(target, "x") as number;
         const currentY = gsap.getProperty(target, "y") as number;
-        
+
         const boundsRect = boundsEl.getBoundingClientRect();
         const targetRect = target.getBoundingClientRect();
-        
+
         const maxX = boundsRect.width - targetRect.width;
         const maxY = boundsRect.height - targetRect.height;
-        
+
         const newX = Math.max(0, Math.min(currentX, maxX));
         const newY = Math.max(0, Math.min(currentY, maxY));
-        
+
         if (newX !== currentX || newY !== currentY) {
-          gsap.to(target, { 
-            x: newX, 
-            y: newY, 
-            duration: 0.3, 
-            ease: "power2.out" 
+          gsap.to(target, {
+            x: newX,
+            y: newY,
+            duration: 0.3,
+            ease: "power2.out",
           });
         }
       }
     };
 
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
       if (draggableInstanceRef.current) {
         draggableInstanceRef.current.kill();
       }
@@ -182,21 +195,21 @@ const StickerPeel: React.FC<StickerPeelProps> = ({
     if (!container) return;
 
     const handleTouchStart = () => {
-      container.classList.add('touch-active');
+      container.classList.add("touch-active");
     };
 
     const handleTouchEnd = () => {
-      container.classList.remove('touch-active');
+      container.classList.remove("touch-active");
     };
 
-    container.addEventListener('touchstart', handleTouchStart);
-    container.addEventListener('touchend', handleTouchEnd);
-    container.addEventListener('touchcancel', handleTouchEnd);
+    container.addEventListener("touchstart", handleTouchStart);
+    container.addEventListener("touchend", handleTouchEnd);
+    container.addEventListener("touchcancel", handleTouchEnd);
 
     return () => {
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchend', handleTouchEnd);
-      container.removeEventListener('touchcancel', handleTouchEnd);
+      container.removeEventListener("touchstart", handleTouchStart);
+      container.removeEventListener("touchend", handleTouchEnd);
+      container.removeEventListener("touchcancel", handleTouchEnd);
     };
   }, []);
 
@@ -256,7 +269,10 @@ const StickerPeel: React.FC<StickerPeelProps> = ({
 
   return (
     <div
-      className={`absolute cursor-grab active:cursor-grabbing transform-gpu ${className}`}
+      className={cn(
+        "absolute cursor-grab active:cursor-grabbing transform-gpu",
+        className
+      )}
       ref={dragTargetRef}
       style={cssVars}
     >

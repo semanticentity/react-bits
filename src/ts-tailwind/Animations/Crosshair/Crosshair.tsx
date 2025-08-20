@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useEffect, useRef, RefObject } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 const lerp = (a: number, b: number, n: number): number => (1 - n) * a + n * b;
 
@@ -19,13 +32,13 @@ const getMousePos = (
 };
 
 interface CrosshairProps {
-  color?: string;
   containerRef?: RefObject<HTMLElement>;
+  className?: string;
 }
 
 const Crosshair: React.FC<CrosshairProps> = ({
-  color = "white",
   containerRef = null,
+  className,
 }) => {
   const cursorRef = useRef<HTMLDivElement>(null);
   const lineHorizontalRef = useRef<HTMLDivElement>(null);
@@ -182,9 +195,12 @@ const Crosshair: React.FC<CrosshairProps> = ({
   return (
     <div
       ref={cursorRef}
-      className={`${
-        containerRef ? "absolute" : "fixed"
-      } top-0 left-0 w-full h-full pointer-events-none z-[10000]`}
+      className={cn(
+        `${
+          containerRef ? "absolute" : "fixed"
+        } top-0 left-0 w-full h-full pointer-events-none z-[10000]`,
+        className
+      )}
     >
       <svg className="absolute top-0 left-0 w-full h-full">
         <defs>
@@ -211,12 +227,12 @@ const Crosshair: React.FC<CrosshairProps> = ({
       <div
         ref={lineHorizontalRef}
         className={`absolute w-full h-px pointer-events-none opacity-0 transform translate-y-1/2`}
-        style={{ background: color }}
+        style={{ background: "hsl(var(--primary))" }}
       ></div>
       <div
         ref={lineVerticalRef}
         className={`absolute h-full w-px pointer-events-none opacity-0 transform translate-x-1/2`}
-        style={{ background: color }}
+        style={{ background: "hsl(var(--primary))" }}
       ></div>
     </div>
   );

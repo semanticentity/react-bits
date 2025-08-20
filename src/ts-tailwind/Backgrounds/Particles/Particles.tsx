@@ -1,11 +1,23 @@
-import React, { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useEffect, useRef, useState } from "react";
 import { Renderer, Camera, Geometry, Program, Mesh } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface ParticlesProps {
   particleCount?: number;
   particleSpread?: number;
   speed?: number;
-  particleColors?: string[];
   moveParticlesOnHover?: boolean;
   particleHoverFactor?: number;
   alphaParticles?: boolean;
@@ -15,8 +27,6 @@ interface ParticlesProps {
   disableRotation?: boolean;
   className?: string;
 }
-
-const defaultColors: string[] = ["#ffffff", "#ffffff", "#ffffff"];
 
 const hexToRgb = (hex: string): [number, number, number] => {
   hex = hex.replace(/^#/, "");
@@ -93,7 +103,6 @@ const Particles: React.FC<ParticlesProps> = ({
   particleCount = 200,
   particleSpread = 10,
   speed = 0.1,
-  particleColors,
   moveParticlesOnHover = false,
   particleHoverFactor = 1,
   alphaParticles = false,
@@ -105,10 +114,25 @@ const Particles: React.FC<ParticlesProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mouseRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [particleColors, setParticleColors] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const secondary = computedStyle.getPropertyValue("--secondary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setParticleColors([
+        `hsl(${primary})`,
+        `hsl(${secondary})`,
+        `hsl(${accent})`,
+      ]);
+    }
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !particleColors.length) return;
 
     const renderer = new Renderer({ depth: false, alpha: true });
     const gl = renderer.gl;
@@ -142,7 +166,6 @@ const Particles: React.FC<ParticlesProps> = ({
     const positions = new Float32Array(count * 3);
     const randoms = new Float32Array(count * 4);
     const colors = new Float32Array(count * 3);
-    const palette = particleColors && particleColors.length > 0 ? particleColors : defaultColors;
 
     for (let i = 0; i < count; i++) {
       let x: number, y: number, z: number, len: number;
@@ -154,8 +177,13 @@ const Particles: React.FC<ParticlesProps> = ({
       } while (len > 1 || len === 0);
       const r = Math.cbrt(Math.random());
       positions.set([x * r, y * r, z * r], i * 3);
-      randoms.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
-      const col = hexToRgb(palette[Math.floor(Math.random() * palette.length)]);
+      randoms.set(
+        [Math.random(), Math.random(), Math.random(), Math.random()],
+        i * 4
+      );
+      const col = hexToRgb(
+        particleColors[Math.floor(Math.random() * particleColors.length)]
+      );
       colors.set(col, i * 3);
     }
 
@@ -233,12 +261,13 @@ const Particles: React.FC<ParticlesProps> = ({
     sizeRandomness,
     cameraDistance,
     disableRotation,
+    particleColors,
   ]);
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full ${className}`}
+      className={cn("relative w-full h-full", className)}
     />
   );
 };

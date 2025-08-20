@@ -1,13 +1,19 @@
-import React, { useRef } from "react";
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface GlareHoverProps {
-  width?: string;
-  height?: string;
-  background?: string;
-  borderRadius?: string;
-  borderColor?: string;
   children?: React.ReactNode;
-  glareColor?: string;
   glareOpacity?: number;
   glareAngle?: number;
   glareSize?: number;
@@ -18,13 +24,7 @@ interface GlareHoverProps {
 }
 
 const GlareHover: React.FC<GlareHoverProps> = ({
-  width = "500px",
-  height = "500px",
-  background = "#000",
-  borderRadius = "10px",
-  borderColor = "#333",
   children,
-  glareColor = "#ffffff",
   glareOpacity = 0.5,
   glareAngle = -45,
   glareSize = 250,
@@ -33,21 +33,40 @@ const GlareHover: React.FC<GlareHoverProps> = ({
   className = "",
   style = {},
 }) => {
-  const hex = glareColor.replace("#", "");
-  let rgba = glareColor;
-  if (/^[\dA-Fa-f]{6}$/.test(hex)) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    rgba = `rgba(${r}, ${g}, ${b}, ${glareOpacity})`;
-  } else if (/^[\dA-Fa-f]{3}$/.test(hex)) {
-    const r = parseInt(hex[0] + hex[0], 16);
-    const g = parseInt(hex[1] + hex[1], 16);
-    const b = parseInt(hex[2] + hex[2], 16);
-    rgba = `rgba(${r}, ${g}, ${b}, ${glareOpacity})`;
-  }
-
+  const [glareColor, setGlareColor] = useState("rgba(255, 255, 255, 0.5)");
   const overlayRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (overlayRef.current) {
+      const computedStyle = getComputedStyle(overlayRef.current);
+      const primaryColor = computedStyle.getPropertyValue("--primary").trim();
+      const [h, s, l] = primaryColor.split(" ").map(parseFloat);
+      const [r, g, b] = hslToRgb(h, s / 100, l / 100);
+      setGlareColor(`rgba(${r}, ${g}, ${b}, ${glareOpacity})`);
+    }
+  }, [glareOpacity]);
+
+  const hslToRgb = (h: number, s: number, l: number) => {
+    let r, g, b;
+    if (s === 0) {
+      r = g = b = l;
+    } else {
+      const hue2rgb = (p: number, q: number, t: number) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h / 360 + 1 / 3);
+      g = hue2rgb(p, q, h / 360);
+      b = hue2rgb(p, q, h / 360 - 1 / 3);
+    }
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  };
 
   const animateIn = () => {
     const el = overlayRef.current;
@@ -77,7 +96,7 @@ const GlareHover: React.FC<GlareHoverProps> = ({
     inset: 0,
     background: `linear-gradient(${glareAngle}deg,
         hsla(0,0%,0%,0) 60%,
-        ${rgba} 70%,
+        ${glareColor} 70%,
         hsla(0,0%,0%,0) 100%)`,
     backgroundSize: `${glareSize}% ${glareSize}%, 100% 100%`,
     backgroundRepeat: "no-repeat",
@@ -87,15 +106,11 @@ const GlareHover: React.FC<GlareHoverProps> = ({
 
   return (
     <div
-      className={`relative grid place-items-center overflow-hidden border cursor-pointer ${className}`}
-      style={{
-        width,
-        height,
-        background,
-        borderRadius,
-        borderColor,
-        ...style,
-      }}
+      className={cn(
+        "relative grid place-items-center overflow-hidden border cursor-pointer w-[500px] h-[500px] bg-background rounded-lg border-border",
+        className
+      )}
+      style={style}
       onMouseEnter={animateIn}
       onMouseLeave={animateOut}
     >

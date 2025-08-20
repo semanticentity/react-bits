@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useEffect } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 interface BounceCardsProps {
   className?: string;
@@ -125,7 +138,10 @@ export default function BounceCards({
 
   return (
     <div
-      className={`relative flex items-center justify-center ${className}`}
+      className={cn(
+        "relative flex items-center justify-center",
+        className
+      )}
       style={{
         width: containerWidth,
         height: containerHeight,
@@ -134,9 +150,12 @@ export default function BounceCards({
       {images.map((src, idx) => (
         <div
           key={idx}
-          className={`card card-${idx} absolute w-[200px] aspect-square border-8 border-white rounded-[30px] overflow-hidden`}
+          className={cn(
+            "card",
+            `card-${idx}`,
+            "absolute w-[200px] aspect-square border-8 border-primary rounded-[30px] overflow-hidden shadow-lg"
+          )}
           style={{
-            boxShadow: "0 4px 10px rgba(0, 0, 0, 0.2)",
             transform: transformStyles[idx] || "none",
           }}
           onMouseEnter={() => pushSiblings(idx)}

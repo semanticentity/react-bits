@@ -1,6 +1,9 @@
+"use client";
+
 import React, { useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { Observer } from "gsap/Observer";
+import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(Observer);
 
@@ -9,31 +12,29 @@ interface InfiniteScrollItem {
 }
 
 interface InfiniteScrollProps {
-  width?: string;
-  maxHeight?: string;
-  negativeMargin?: string;
   items?: InfiniteScrollItem[];
-  itemMinHeight?: number;
   isTilted?: boolean;
   tiltDirection?: "left" | "right";
   autoplay?: boolean;
   autoplaySpeed?: number;
   autoplayDirection?: "down" | "up";
   pauseOnHover?: boolean;
+  wrapperClassName?: string;
+  containerClassName?: string;
+  itemClassName?: string;
 }
 
 const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
-  width = "30rem",
-  maxHeight = "100%",
-  negativeMargin = "-0.5em",
   items = [],
-  itemMinHeight = 150,
   isTilted = false,
   tiltDirection = "left",
   autoplay = false,
   autoplaySpeed = 0.5,
   autoplayDirection = "down",
   pauseOnHover = false,
+  wrapperClassName,
+  containerClassName,
+  itemClassName,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,8 +59,7 @@ const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
     const itemHeight = firstItem.offsetHeight;
     const itemMarginTop = parseFloat(itemStyle.marginTop) || 0;
     const totalItemHeight = itemHeight + itemMarginTop;
-    const totalHeight =
-      itemHeight * items.length + itemMarginTop * (items.length - 1);
+    const totalHeight = itemHeight * items.length + itemMarginTop * (items.length - 1);
 
     const wrapFn = gsap.utils.wrap(-totalHeight, totalHeight);
 
@@ -140,52 +140,24 @@ const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
       observer.kill();
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [
-    items,
-    autoplay,
-    autoplaySpeed,
-    autoplayDirection,
-    pauseOnHover,
-    isTilted,
-    tiltDirection,
-    negativeMargin,
-  ]);
+  }, [items, autoplay, autoplaySpeed, autoplayDirection, pauseOnHover]);
 
   return (
-    <>
-      <style>
-        {`
-          .infinite-scroll-wrapper {
-            max-height: ${maxHeight};
-          }
-
-          .infinite-scroll-container {
-            width: ${width};
-          }
-
-          .infinite-scroll-item {
-            height: ${itemMinHeight}px;
-            margin-top: ${negativeMargin};
-          }
-        `}
-      </style>
-
-      <div className="infinite-scroll-wrapper" ref={wrapperRef}>
-        <div
-          className="infinite-scroll-container"
-          ref={containerRef}
-          style={{
-            transform: getTiltTransform(),
-          }}
-        >
-          {items.map((item, i) => (
-            <div className="infinite-scroll-item" key={i}>
-              {item.content}
-            </div>
-          ))}
-        </div>
+    <div className={cn("max-h-full", wrapperClassName)} ref={wrapperRef}>
+      <div
+        className={cn("w-[30rem] cursor-grab", containerClassName)}
+        ref={containerRef}
+        style={{
+          transform: getTiltTransform(),
+        }}
+      >
+        {items.map((item, i) => (
+          <div className={cn("min-h-[150px] -mt-2", itemClassName)} key={i}>
+            {item.content}
+          </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 };
 

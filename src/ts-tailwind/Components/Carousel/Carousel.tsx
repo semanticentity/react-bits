@@ -1,6 +1,19 @@
+"use client";
+
+// Installation: npm install motion react-icons
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useEffect, useState, useRef } from "react";
 import { motion, PanInfo, useMotionValue, useTransform } from "motion/react";
 import React, { JSX } from "react";
+import { cn } from "@/lib/utils";
 
 // replace icons with your own if needed
 import {
@@ -25,6 +38,7 @@ export interface CarouselProps {
   pauseOnHover?: boolean;
   loop?: boolean;
   round?: boolean;
+  className?: string;
 }
 
 const DEFAULT_ITEMS: CarouselItem[] = [
@@ -32,31 +46,31 @@ const DEFAULT_ITEMS: CarouselItem[] = [
     title: "Text Animations",
     description: "Cool text animations for your projects.",
     id: 1,
-    icon: <FiFileText className="h-[16px] w-[16px] text-white" />,
+    icon: <FiFileText className="h-[16px] w-[16px] text-primary-foreground" />,
   },
   {
     title: "Animations",
     description: "Smooth animations for your projects.",
     id: 2,
-    icon: <FiCircle className="h-[16px] w-[16px] text-white" />,
+    icon: <FiCircle className="h-[16px] w-[16px] text-primary-foreground" />,
   },
   {
     title: "Components",
     description: "Reusable components for your projects.",
     id: 3,
-    icon: <FiLayers className="h-[16px] w-[16px] text-white" />,
+    icon: <FiLayers className="h-[16px] w-[16px] text-primary-foreground" />,
   },
   {
     title: "Backgrounds",
     description: "Beautiful backgrounds and patterns for your projects.",
     id: 4,
-    icon: <FiLayout className="h-[16px] w-[16px] text-white" />,
+    icon: <FiLayout className="h-[16px] w-[16px] text-primary-foreground" />,
   },
   {
     title: "Common UI",
     description: "Common UI components are coming soon!",
     id: 5,
-    icon: <FiCode className="h-[16px] w-[16px] text-white" />,
+    icon: <FiCode className="h-[16px] w-[16px] text-primary-foreground" />,
   },
 ];
 
@@ -73,6 +87,7 @@ export default function Carousel({
   pauseOnHover = false,
   loop = false,
   round = false,
+  className,
 }: CarouselProps): JSX.Element {
   const containerPadding = 16;
   const itemWidth = baseWidth - containerPadding * 2;
@@ -168,11 +183,13 @@ export default function Carousel({
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden p-4 ${
+      className={cn(
+        "relative overflow-hidden p-4",
         round
-          ? "rounded-full border border-white"
-          : "rounded-[24px] border border-[#222]"
-      }`}
+          ? "rounded-full border border-border"
+          : "rounded-[24px] border border-border",
+        className
+      )}
       style={{
         width: `${baseWidth}px`,
         ...(round && { height: `${baseWidth}px` }),
@@ -186,7 +203,9 @@ export default function Carousel({
           width: itemWidth,
           gap: `${GAP}px`,
           perspective: 1000,
-          perspectiveOrigin: `${currentIndex * trackItemOffset + itemWidth / 2}px 50%`,
+          perspectiveOrigin: `${
+            currentIndex * trackItemOffset + itemWidth / 2
+          }px 50%`,
           x,
         }}
         onDragEnd={handleDragEnd}
@@ -205,11 +224,12 @@ export default function Carousel({
           return (
             <motion.div
               key={index}
-              className={`relative shrink-0 flex flex-col ${
+              className={cn(
+                "relative shrink-0 flex flex-col overflow-hidden cursor-grab active:cursor-grabbing",
                 round
-                  ? "items-center justify-center text-center bg-[#060010] border-0"
-                  : "items-start justify-between bg-[#222] border border-[#222] rounded-[12px]"
-              } overflow-hidden cursor-grab active:cursor-grabbing`}
+                  ? "items-center justify-center text-center bg-primary border-0"
+                  : "items-start justify-between bg-muted-foreground/20 border border-border rounded-[12px]"
+              )}
               style={{
                 width: itemWidth,
                 height: round ? itemWidth : "100%",
@@ -218,39 +238,43 @@ export default function Carousel({
               }}
               transition={effectiveTransition}
             >
-              <div className={`${round ? "p-0 m-0" : "mb-4 p-5"}`}>
-                <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#060010]">
+              <div className={cn(round ? "p-0 m-0" : "mb-4 p-5")}>
+                <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-primary">
                   {item.icon}
                 </span>
               </div>
               <div className="p-5">
-                <div className="mb-1 font-black text-lg text-white">
+                <div className="mb-1 font-black text-lg text-primary-foreground">
                   {item.title}
                 </div>
-                <p className="text-sm text-white">{item.description}</p>
+                <p className="text-sm text-primary-foreground">
+                  {item.description}
+                </p>
               </div>
             </motion.div>
           );
         })}
       </motion.div>
       <div
-        className={`flex w-full justify-center ${
+        className={cn(
+          "flex w-full justify-center",
           round ? "absolute z-20 bottom-12 left-1/2 -translate-x-1/2" : ""
-        }`}
+        )}
       >
         <div className="mt-4 flex w-[150px] justify-between px-8">
           {items.map((_, index) => (
             <motion.div
               key={index}
-              className={`h-2 w-2 rounded-full cursor-pointer transition-colors duration-150 ${
+              className={cn(
+                "h-2 w-2 rounded-full cursor-pointer transition-colors duration-150",
                 currentIndex % items.length === index
                   ? round
-                    ? "bg-white"
-                    : "bg-[#333333]"
+                    ? "bg-primary-foreground"
+                    : "bg-muted"
                   : round
-                    ? "bg-[#555]"
-                    : "bg-[rgba(51,51,51,0.4)]"
-              }`}
+                  ? "bg-muted-foreground/50"
+                  : "bg-muted-foreground/20"
+              )}
               animate={{
                 scale: currentIndex % items.length === index ? 1.2 : 1,
               }}

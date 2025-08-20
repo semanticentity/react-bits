@@ -1,19 +1,25 @@
+"use client";
+
+// Installation: npm install @react-three/fiber @react-three/drei three
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 /* eslint-disable react/no-unknown-property */
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Canvas, useThree, CanvasProps, ThreeEvent } from "@react-three/fiber";
 import { shaderMaterial, useTrailTexture } from "@react-three/drei";
 import * as THREE from "three";
+import { cn } from "@/lib/utils";
 
 interface GooeyFilterProps {
   id?: string;
   strength?: number;
-}
-
-interface DotMaterialUniforms {
-  resolution: THREE.Vector2;
-  mouseTrail: THREE.Texture | null;
-  gridSize: number;
-  pixelColor: THREE.Color;
 }
 
 interface SceneProps {
@@ -34,7 +40,6 @@ interface PixelTrailProps {
   canvasProps?: Partial<CanvasProps>;
   glProps?: WebGLContextAttributes & { powerPreference?: string };
   gooeyFilter?: { id: string; strength: number };
-  color?: string;
   className?: string;
 }
 
@@ -164,9 +169,21 @@ export default function PixelTrail({
     alpha: true,
   },
   gooeyFilter,
-  color = "#ffffff",
   className = "",
 }: PixelTrailProps) {
+  const [color, setColor] = useState("#ffffff");
+
+  useEffect(() => {
+    // Since this is a canvas based component, we need to get the color from the CSS variables
+    // and pass it to the scene. This is a bit of a hack, but it's the only way to make it
+    // themeable with Tailwind CSS.
+    const primaryColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--primary")
+      .trim();
+    if (primaryColor) {
+      setColor(`hsl(${primaryColor})`);
+    }
+  }, []);
   return (
     <>
       {gooeyFilter && (
@@ -175,7 +192,7 @@ export default function PixelTrail({
       <Canvas
         {...canvasProps}
         gl={glProps}
-        className={`absolute z-1 ${className}`}
+        className={cn("absolute z-1", className)}
         style={gooeyFilter ? { filter: `url(#${gooeyFilter.id})` } : undefined}
       >
         <Scene

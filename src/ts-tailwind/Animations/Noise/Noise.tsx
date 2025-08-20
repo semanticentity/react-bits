@@ -1,4 +1,16 @@
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect } from "react";
+import { cn } from "@/lib/utils";
 
 interface NoiseProps {
   patternSize?: number;
@@ -6,6 +18,7 @@ interface NoiseProps {
   patternScaleY?: number;
   patternRefreshInterval?: number;
   patternAlpha?: number;
+  className?: string;
 }
 
 const Noise: React.FC<NoiseProps> = ({
@@ -14,6 +27,7 @@ const Noise: React.FC<NoiseProps> = ({
   patternScaleY = 1,
   patternRefreshInterval = 2,
   patternAlpha = 15,
+  className,
 }) => {
   const grainRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -28,20 +42,20 @@ const Noise: React.FC<NoiseProps> = ({
     let animationId: number;
 
     const canvasSize = 1024;
-    
+
     const resize = () => {
       if (!canvas) return;
       canvas.width = canvasSize;
       canvas.height = canvasSize;
-      
-      canvas.style.width = '100vw';
-      canvas.style.height = '100vh';
+
+      canvas.style.width = "100vw";
+      canvas.style.height = "100vh";
     };
 
     const drawGrain = () => {
       const imageData = ctx.createImageData(canvasSize, canvasSize);
       const data = imageData.data;
-      
+
       for (let i = 0; i < data.length; i += 4) {
         const value = Math.random() * 255;
         data[i] = value;
@@ -49,7 +63,7 @@ const Noise: React.FC<NoiseProps> = ({
         data[i + 2] = value;
         data[i + 3] = patternAlpha;
       }
-      
+
       ctx.putImageData(imageData, 0, 0);
     };
 
@@ -69,15 +83,21 @@ const Noise: React.FC<NoiseProps> = ({
       window.removeEventListener("resize", resize);
       window.cancelAnimationFrame(animationId);
     };
-  }, [patternSize, patternScaleX, patternScaleY, patternRefreshInterval, patternAlpha]);
+  }, [
+    patternSize,
+    patternScaleX,
+    patternScaleY,
+    patternRefreshInterval,
+    patternAlpha,
+  ]);
 
   return (
     <canvas
-      className="pointer-events-none absolute top-0 left-0 h-screen w-screen"
+      className={cn(
+        "pointer-events-none absolute top-0 left-0 h-screen w-screen [image-rendering:pixelated]",
+        className
+      )}
       ref={grainRef}
-      style={{
-        imageRendering: 'pixelated',
-      }}
     />
   );
 };

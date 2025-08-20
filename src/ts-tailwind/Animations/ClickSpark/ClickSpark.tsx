@@ -1,7 +1,18 @@
-import React, { useRef, useEffect, useCallback } from "react";
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useCallback, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface ClickSparkProps {
-  sparkColor?: string;
   sparkSize?: number;
   sparkRadius?: number;
   sparkCount?: number;
@@ -9,6 +20,7 @@ interface ClickSparkProps {
   easing?: "linear" | "ease-in" | "ease-out" | "ease-in-out";
   extraScale?: number;
   children?: React.ReactNode;
+  className?: string;
 }
 
 interface Spark {
@@ -19,18 +31,27 @@ interface Spark {
 }
 
 const ClickSpark: React.FC<ClickSparkProps> = ({
-  sparkColor = "#fff",
   sparkSize = 10,
   sparkRadius = 15,
   sparkCount = 8,
   duration = 400,
   easing = "ease-out",
   extraScale = 1.0,
-    children
+  children,
+  className,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sparksRef = useRef<Spark[]>([]);
   const startTimeRef = useRef<number | null>(null);
+  const [sparkColor, setSparkColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      const computedStyle = getComputedStyle(canvasRef.current);
+      const primaryColor = computedStyle.getPropertyValue("--primary").trim();
+      setSparkColor(`hsl(${primaryColor})`);
+    }
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -39,7 +60,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     const parent = canvas.parentElement;
     if (!parent) return;
 
-    let resizeTimeout : NodeJS.Timeout;
+    let resizeTimeout: NodeJS.Timeout;
 
     const resizeCanvas = () => {
       const { width, height } = parent.getBoundingClientRect();
@@ -65,21 +86,20 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     };
   }, []);
 
-
   const easeFunc = useCallback(
-      (t: number) => {
-        switch (easing) {
-          case "linear":
-            return t;
-          case "ease-in":
-            return t * t;
-          case "ease-in-out":
-            return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-          default:
-            return t * (2 - t);
-        }
-      },
-      [easing]
+    (t: number) => {
+      switch (easing) {
+        case "linear":
+          return t;
+        case "ease-in":
+          return t * t;
+        case "ease-in-out":
+          return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        default:
+          return t * (2 - t);
+      }
+    },
+    [easing]
   );
 
   useEffect(() => {
@@ -133,7 +153,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     };
   }, [sparkColor, sparkSize, sparkRadius, sparkCount, duration, easeFunc, extraScale]);
 
-    const handleClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -141,7 +161,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     const y = e.clientY - rect.top;
 
     const now = performance.now();
-    const newSparks: Spark[] = Array.from({length: sparkCount}, (_, i) => ({
+    const newSparks: Spark[] = Array.from({ length: sparkCount }, (_, i) => ({
       x,
       y,
       angle: (2 * Math.PI * i) / sparkCount,
@@ -151,18 +171,12 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     sparksRef.current.push(...newSparks);
   };
 
-    return (
-        <div
-          className="relative w-full h-full"
-          onClick={handleClick}
-        >
-            <canvas
-                ref={canvasRef}
-                className="absolute inset-0 pointer-events-none"
-            />
-            {children}
-        </div>
-    );
+  return (
+    <div className={cn("relative w-full h-full", className)} onClick={handleClick}>
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
+      {children}
+    </div>
+  );
 };
 
 export default ClickSpark;

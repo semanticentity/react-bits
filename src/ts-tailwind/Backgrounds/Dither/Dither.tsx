@@ -1,9 +1,22 @@
+"use client";
+
+// Installation: npm install three @react-three/fiber @react-three/drei postprocessing
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 /* eslint-disable react/no-unknown-property */
 import { useRef, useState, useEffect, forwardRef } from "react";
 import { Canvas, useFrame, useThree, ThreeEvent } from "@react-three/fiber";
 import { EffectComposer, wrapEffect } from "@react-three/postprocessing";
 import { Effect } from "postprocessing";
 import * as THREE from "three";
+import { cn } from "@/lib/utils";
 
 const waveVertexShader = `
 precision highp float;
@@ -300,28 +313,42 @@ interface DitherProps {
   waveSpeed?: number;
   waveFrequency?: number;
   waveAmplitude?: number;
-  waveColor?: [number, number, number];
   colorNum?: number;
   pixelSize?: number;
   disableAnimation?: boolean;
   enableMouseInteraction?: boolean;
   mouseRadius?: number;
+  className?: string;
 }
 
 export default function Dither({
   waveSpeed = 0.05,
   waveFrequency = 3,
   waveAmplitude = 0.3,
-  waveColor = [0.5, 0.5, 0.5],
   colorNum = 4,
   pixelSize = 2,
   disableAnimation = false,
   enableMouseInteraction = true,
   mouseRadius = 1,
+  className,
 }: DitherProps) {
+  const [waveColor, setWaveColor] = useState<[number, number, number]>([
+    0.5, 0.5, 0.5,
+  ]);
+
+  useEffect(() => {
+    const primaryColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--primary")
+      .trim();
+    if (primaryColor) {
+      const color = new THREE.Color(`hsl(${primaryColor})`);
+      setWaveColor([color.r, color.g, color.b]);
+    }
+  }, []);
+
   return (
     <Canvas
-      className="w-full h-full relative"
+      className={cn("w-full h-full relative", className)}
       camera={{ position: [0, 0, 6] }}
       dpr={window.devicePixelRatio}
       gl={{ antialias: true, preserveDrawingBuffer: true }}

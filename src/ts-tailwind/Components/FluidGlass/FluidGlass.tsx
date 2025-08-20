@@ -1,13 +1,26 @@
+"use client";
+
+// Dependency: `three`, `@react-three/fiber`, `@react-three/drei`, `maath`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 /* eslint-disable react/no-unknown-property */
 import * as THREE from "three";
 import { useRef, useState, useEffect, memo, ReactNode } from "react";
-import {
-  Canvas,
-  createPortal,
-  useFrame,
-  useThree,
-  ThreeElements,
-} from "@react-three/fiber";
+import { Canvas, createPortal, useFrame, useThree, ThreeElements } from "@react-three/fiber";
 import {
   useFBO,
   useGLTF,
@@ -44,8 +57,7 @@ export default function FluidGlass({
   cubeProps = {},
 }: FluidGlassProps) {
   const Wrapper = mode === "bar" ? Bar : mode === "cube" ? Cube : Lens;
-  const rawOverrides =
-    mode === "bar" ? barProps : mode === "cube" ? cubeProps : lensProps;
+  const rawOverrides = mode === "bar" ? barProps : mode === "cube" ? cubeProps : lensProps;
 
   const {
     navItems = [
@@ -119,11 +131,7 @@ const ModeWrapper = memo(function ModeWrapper({
     const v = viewport.getCurrentViewport(camera, [0, 0, 15]);
 
     const destX = followPointer ? (pointer.x * v.width) / 2 : 0;
-    const destY = lockToBottom
-      ? -v.height / 2 + 0.2
-      : followPointer
-        ? (pointer.y * v.height) / 2
-        : 0;
+    const destY = lockToBottom ? -v.height / 2 + 0.2 : followPointer ? (pointer.y * v.height) / 2 : 0;
     easing.damp3(ref.current.position, [destX, destY, 15], 0.15, delta);
 
     if ((modeProps as { scale?: number }).scale == null) {
@@ -135,7 +143,7 @@ const ModeWrapper = memo(function ModeWrapper({
     gl.setRenderTarget(buffer);
     gl.render(scene, camera);
     gl.setRenderTarget(null);
-    gl.setClearColor(0x5227ff, 1);
+    gl.setClearColor(new THREE.Color("hsl(var(--primary))"));
   });
 
   const {
@@ -174,14 +182,13 @@ const ModeWrapper = memo(function ModeWrapper({
           thickness={thickness ?? 5}
           anisotropy={anisotropy ?? 0.01}
           chromaticAberration={chromaticAberration ?? 0.1}
-          {...(typeof extraMat === "object" && extraMat !== null
-            ? extraMat
-            : {})}
+          {...(typeof extraMat === "object" && extraMat !== null ? extraMat : {})}
         />
       </mesh>
     </>
   );
 });
+ModeWrapper.displayName = "ModeWrapper";
 
 function Lens({ modeProps, ...p }: { modeProps?: ModeProps } & MeshProps) {
   return (
@@ -213,8 +220,8 @@ function Bar({ modeProps = {}, ...p }: { modeProps?: ModeProps } & MeshProps) {
     roughness: 0,
     thickness: 10,
     ior: 1.15,
-    color: "#ffffff",
-    attenuationColor: "#ffffff",
+    color: "hsl(var(--primary-foreground))",
+    attenuationColor: "hsl(var(--primary-foreground))",
     attenuationDistance: 0.25,
   };
 
@@ -241,11 +248,7 @@ function NavItems({ items }: { items: NavItem[] }) {
   };
   const getDevice = () => {
     const w = window.innerWidth;
-    return w <= DEVICE.mobile.max
-      ? "mobile"
-      : w <= DEVICE.tablet.max
-        ? "tablet"
-        : "desktop";
+    return w <= DEVICE.mobile.max ? "mobile" : w <= DEVICE.tablet.max ? "tablet" : "desktop";
   };
 
   const [device, setDevice] = useState<keyof typeof DEVICE>(getDevice());
@@ -270,9 +273,7 @@ function NavItems({ items }: { items: NavItem[] }) {
 
   const handleNavigate = (link: string) => {
     if (!link) return;
-    link.startsWith("#")
-      ? (window.location.hash = link)
-      : (window.location.href = link);
+    link.startsWith("#") ? (window.location.hash = link) : (window.location.href = link);
   };
 
   return (
@@ -281,13 +282,13 @@ function NavItems({ items }: { items: NavItem[] }) {
         <Text
           key={label}
           fontSize={fontSize}
-          color="white"
+          color={"hsl(var(--primary-foreground))"}
           anchorX="center"
           anchorY="middle"
           font="/assets/fonts/figtreeblack.ttf"
           outlineWidth={0}
           outlineBlur="20%"
-          outlineColor="#000"
+          outlineColor={"hsl(var(--primary))"}
           outlineOpacity={0.5}
           renderOrder={10}
           onClick={(e) => {
@@ -312,12 +313,9 @@ function Images() {
   useFrame(() => {
     group.current.children[0].material.zoom = 1 + data.range(0, 1 / 3) / 3;
     group.current.children[1].material.zoom = 1 + data.range(0, 1 / 3) / 3;
-    group.current.children[2].material.zoom =
-      1 + data.range(1.15 / 3, 1 / 3) / 2;
-    group.current.children[3].material.zoom =
-      1 + data.range(1.15 / 3, 1 / 3) / 2;
-    group.current.children[4].material.zoom =
-      1 + data.range(1.15 / 3, 1 / 3) / 2;
+    group.current.children[2].material.zoom = 1 + data.range(1.15 / 3, 1 / 3) / 2;
+    group.current.children[3].material.zoom = 1 + data.range(1.15 / 3, 1 / 3) / 2;
+    group.current.children[4].material.zoom = 1 + data.range(1.15 / 3, 1 / 3) / 2;
   });
 
   return (
@@ -380,9 +378,9 @@ function Typography() {
       letterSpacing={-0.05}
       outlineWidth={0}
       outlineBlur="20%"
-      outlineColor="#000"
+      outlineColor={"hsl(var(--primary))"}
       outlineOpacity={0.5}
-      color="white"
+      color={"hsl(var(--primary-foreground))"}
       anchorX="center"
       anchorY="middle"
     >
