@@ -1,11 +1,23 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect, useState, CSSProperties } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 interface PixelTransitionProps {
   firstContent: React.ReactNode;
   secondContent: React.ReactNode;
   gridSize?: number;
-  pixelColor?: string;
   animationStepDuration?: number;
   className?: string;
   style?: CSSProperties;
@@ -16,7 +28,6 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
   firstContent,
   secondContent,
   gridSize = 7,
-  pixelColor = "currentColor",
   animationStepDuration = 0.3,
   className = "",
   style = {},
@@ -26,8 +37,17 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
   const pixelGridRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLDivElement | null>(null);
   const delayedCallRef = useRef<gsap.core.Tween | null>(null);
+  const [pixelColor, setPixelColor] = useState("hsl(var(--primary))");
 
   const [isActive, setIsActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primaryColor = computedStyle.getPropertyValue("--primary").trim();
+      setPixelColor(`hsl(${primaryColor})`);
+    }
+  }, []);
 
   const isTouchDevice =
     "ontouchstart" in window ||
@@ -118,18 +138,10 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`
-        ${className}
-        bg-[#222]
-        text-white
-        rounded-[15px]
-        border-2
-        border-white
-        w-[300px]
-        max-w-full
-        relative
-        overflow-hidden
-      `}
+      className={cn(
+        "bg-background text-foreground rounded-lg border-2 border-border w-[300px] max-w-full relative overflow-hidden",
+        className
+      )}
       style={style}
       onMouseEnter={!isTouchDevice ? handleMouseEnter : undefined}
       onMouseLeave={!isTouchDevice ? handleMouseLeave : undefined}

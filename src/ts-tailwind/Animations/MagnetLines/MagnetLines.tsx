@@ -1,10 +1,21 @@
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect, CSSProperties } from "react";
+import { cn } from "@/lib/utils";
 
 interface MagnetLinesProps {
   rows?: number;
   columns?: number;
   containerSize?: string;
-  lineColor?: string;
   lineWidth?: string;
   lineHeight?: string;
   baseAngle?: number;
@@ -16,7 +27,6 @@ const MagnetLines: React.FC<MagnetLinesProps> = ({
   rows = 9,
   columns = 9,
   containerSize = "80vmin",
-  lineColor = "#efefef",
   lineWidth = "1vmin",
   lineHeight = "6vmin",
   baseAngle = -10,
@@ -68,9 +78,8 @@ const MagnetLines: React.FC<MagnetLinesProps> = ({
   const spans = Array.from({ length: total }, (_, i) => (
     <span
       key={i}
-      className="block origin-center"
+      className="block origin-center bg-primary"
       style={{
-        backgroundColor: lineColor,
         width: lineWidth,
         height: lineHeight,
         //@ts-ignore
@@ -84,7 +93,7 @@ const MagnetLines: React.FC<MagnetLinesProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`grid place-items-center ${className}`}
+      className={cn("grid place-items-center", className)}
       style={{
         gridTemplateColumns: `repeat(${columns}, 1fr)`,
         gridTemplateRows: `repeat(${rows}, 1fr)`,

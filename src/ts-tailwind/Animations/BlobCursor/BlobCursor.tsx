@@ -1,17 +1,25 @@
 "use client";
 
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect, useCallback } from "react";
 import gsap from "gsap";
+import { cn } from "@/lib/utils";
 
 export interface BlobCursorProps {
   blobType?: "circle" | "square";
-  fillColor?: string;
   trailCount?: number;
   sizes?: number[];
   innerSizes?: number[];
-  innerColor?: string;
   opacities?: number[];
-  shadowColor?: string;
   shadowBlur?: number;
   shadowOffsetX?: number;
   shadowOffsetY?: number;
@@ -24,17 +32,15 @@ export interface BlobCursorProps {
   fastEase?: string;
   slowEase?: string;
   zIndex?: number;
+  className?: string;
 }
 
 export default function BlobCursor({
   blobType = "circle",
-  fillColor = "#5227FF",
   trailCount = 3,
   sizes = [60, 125, 75],
   innerSizes = [20, 35, 25],
-  innerColor = "rgba(255,255,255,0.8)",
   opacities = [0.6, 0.6, 0.6],
-  shadowColor = "rgba(0,0,0,0.75)",
   shadowBlur = 5,
   shadowOffsetX = 10,
   shadowOffsetY = 10,
@@ -47,6 +53,7 @@ export default function BlobCursor({
   fastEase = "power3.out",
   slowEase = "power1.out",
   zIndex = 100,
+  className,
 }: BlobCursorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const blobsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -90,7 +97,7 @@ export default function BlobCursor({
       ref={containerRef}
       onMouseMove={handleMove}
       onTouchMove={handleMove}
-      className="relative top-0 left-0 w-full h-full"
+      className={cn("relative top-0 left-0 w-full h-full", className)}
       style={{ zIndex }}
     >
       {useFilter && (
@@ -119,9 +126,9 @@ export default function BlobCursor({
               width: sizes[i],
               height: sizes[i],
               borderRadius: blobType === "circle" ? "50%" : "0",
-              backgroundColor: fillColor,
+              backgroundColor: "hsl(var(--primary))",
               opacity: opacities[i],
-              boxShadow: `${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px 0 ${shadowColor}`,
+              boxShadow: `${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px 0 hsl(var(--primary-foreground))`,
             }}
           >
             <div
@@ -131,7 +138,7 @@ export default function BlobCursor({
                 height: innerSizes[i],
                 top: (sizes[i] - innerSizes[i]) / 2,
                 left: (sizes[i] - innerSizes[i]) / 2,
-                backgroundColor: innerColor,
+                backgroundColor: "hsl(var(--secondary))",
                 borderRadius: blobType === "circle" ? "50%" : "0",
               }}
             />

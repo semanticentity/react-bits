@@ -1,6 +1,16 @@
-import React, { useRef, useEffect } from "react";
+"use client";
 
-type CanvasStrokeStyle = string | CanvasGradient | CanvasPattern;
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface GridOffset {
   x: number;
@@ -10,17 +20,15 @@ interface GridOffset {
 interface SquaresProps {
   direction?: "diagonal" | "up" | "right" | "down" | "left";
   speed?: number;
-  borderColor?: CanvasStrokeStyle;
   squareSize?: number;
-  hoverFillColor?: CanvasStrokeStyle;
+  className?: string;
 }
 
 const Squares: React.FC<SquaresProps> = ({
   direction = "right",
   speed = 1,
-  borderColor = "#999",
   squareSize = 40,
-  hoverFillColor = "#222",
+  className,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestRef = useRef<number | null>(null);
@@ -28,6 +36,18 @@ const Squares: React.FC<SquaresProps> = ({
   const numSquaresY = useRef<number>(0);
   const gridOffset = useRef<GridOffset>({ x: 0, y: 0 });
   const hoveredSquareRef = useRef<GridOffset | null>(null);
+  const [borderColor, setBorderColor] = useState("hsl(var(--primary))");
+  const [hoverFillColor, setHoverFillColor] = useState("hsl(var(--accent))");
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      const computedStyle = getComputedStyle(canvasRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      setBorderColor(`hsl(${primary})`);
+      setHoverFillColor(`hsl(${accent})`);
+    }
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -163,7 +183,7 @@ const Squares: React.FC<SquaresProps> = ({
   return (
     <canvas
       ref={canvasRef}
-      className="w-full h-full border-none block"
+      className={cn("w-full h-full border-none block", className)}
     ></canvas>
   );
 };

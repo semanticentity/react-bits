@@ -1,4 +1,16 @@
-import React, { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useEffect, useRef, useState } from "react";
 import {
   Renderer,
   Program,
@@ -8,9 +20,9 @@ import {
   Vec3,
   Camera,
 } from "ogl";
+import { cn } from "@/lib/utils";
 
 type MetaBallsProps = {
-  color?: string;
   speed?: number;
   enableMouseInteraction?: boolean;
   hoverSmoothness?: number;
@@ -18,15 +30,52 @@ type MetaBallsProps = {
   ballCount?: number;
   clumpFactor?: number;
   cursorBallSize?: number;
-  cursorBallColor?: string;
   enableTransparency?: boolean;
+  className?: string;
 };
 
-function parseHexColor(hex: string): [number, number, number] {
-  const c = hex.replace("#", "");
-  const r = parseInt(c.substring(0, 2), 16) / 255;
-  const g = parseInt(c.substring(2, 4), 16) / 255;
-  const b = parseInt(c.substring(4, 6), 16) / 255;
+function parseHslColor(hsl: string): [number, number, number] {
+  if (!hsl) return [1, 1, 1];
+  const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+  const sNormalized = s / 100;
+  const lNormalized = l / 100;
+
+  let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = lNormalized - c / 2,
+    r = 0,
+    g = 0,
+    b = 0;
+
+  if (0 <= h && h < 60) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (60 <= h && h < 120) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (120 <= h && h < 180) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (180 <= h && h < 240) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (240 <= h && h < 300) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (300 <= h && h < 360) {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  r = r + m;
+  g = g + m;
+  b = b + m;
+
   return [r, g, b];
 }
 
@@ -129,7 +178,6 @@ type BallParams = {
 };
 
 const MetaBalls: React.FC<MetaBallsProps> = ({
-  color = "#ffffff",
   speed = 0.3,
   enableMouseInteraction = true,
   hoverSmoothness = 0.05,
@@ -137,10 +185,24 @@ const MetaBalls: React.FC<MetaBallsProps> = ({
   ballCount = 15,
   clumpFactor = 1,
   cursorBallSize = 3,
-  cursorBallColor = "#ffffff",
   enableTransparency = false,
+  className,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [color, setColor] = useState("hsl(var(--primary))");
+  const [cursorColor, setCursorColor] = useState("hsl(var(--secondary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primaryColor = computedStyle.getPropertyValue("--primary").trim();
+      const secondaryColor = computedStyle
+        .getPropertyValue("--secondary")
+        .trim();
+      setColor(`hsl(${primaryColor})`);
+      setCursorColor(`hsl(${secondaryColor})`);
+    }
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -167,8 +229,8 @@ const MetaBalls: React.FC<MetaBallsProps> = ({
     camera.position.z = 1;
 
     const geometry = new Triangle(gl);
-    const [r1, g1, b1] = parseHexColor(color);
-    const [r2, g2, b2] = parseHexColor(cursorBallColor);
+    const [r1, g1, b1] = parseHslColor(color);
+    const [r2, g2, b2] = parseHslColor(cursorColor);
 
     const metaBallsUniform: Vec3[] = [];
     for (let i = 0; i < 50; i++) {
@@ -302,7 +364,7 @@ const MetaBalls: React.FC<MetaBallsProps> = ({
     };
   }, [
     color,
-    cursorBallColor,
+    cursorColor,
     speed,
     enableMouseInteraction,
     hoverSmoothness,
@@ -313,7 +375,12 @@ const MetaBalls: React.FC<MetaBallsProps> = ({
     enableTransparency,
   ]);
 
-  return <div ref={containerRef} className="w-full h-full relative" />;
+  return (
+    <div
+      ref={containerRef}
+      className={cn("w-full h-full relative", className)}
+    />
+  );
 };
 
 export default MetaBalls;

@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install three
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect } from "react";
 import * as THREE from "three";
+import { cn } from "@/lib/utils";
 
 interface GridDistortionProps {
   grid?: number;
@@ -212,7 +225,7 @@ const GridDistortion: React.FC<GridDistortionProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full overflow-hidden ${className}`}
+      className={cn("w-full h-full overflow-hidden", className)}
     />
   );
 };

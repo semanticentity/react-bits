@@ -1,5 +1,18 @@
-import React, { useCallback, useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { cn } from "@/lib/utils";
 
 interface Gap {
   row: number;
@@ -18,13 +31,10 @@ export interface CubesProps {
   easing?: gsap.EaseString;
   duration?: Duration;
   cellGap?: number | Gap;
-  borderStyle?: string;
-  faceColor?: string;
-  shadow?: boolean | string;
   autoAnimate?: boolean;
   rippleOnClick?: boolean;
-  rippleColor?: string;
   rippleSpeed?: number;
+  className?: string;
 }
 
 const Cubes: React.FC<CubesProps> = ({
@@ -35,13 +45,10 @@ const Cubes: React.FC<CubesProps> = ({
   easing = "power3.out",
   duration = { enter: 0.3, leave: 0.6 },
   cellGap,
-  borderStyle = "1px solid #fff",
-  faceColor = "#060010",
-  shadow = false,
   autoAnimate = true,
   rippleOnClick = true,
-  rippleColor = "#fff",
   rippleSpeed = 2,
+  className,
 }) => {
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -50,19 +57,31 @@ const Cubes: React.FC<CubesProps> = ({
   const simPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const simTargetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const simRAFRef = useRef<number | null>(null);
+  const [faceColor, setFaceColor] = useState("hsl(var(--background))");
+  const [rippleColor, setRippleColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      const computedStyle = getComputedStyle(sceneRef.current);
+      const bgColor = computedStyle.getPropertyValue("--background").trim();
+      const primaryColor = computedStyle.getPropertyValue("--primary").trim();
+      setFaceColor(`hsl(${bgColor})`);
+      setRippleColor(`hsl(${primaryColor})`);
+    }
+  }, []);
 
   const colGap =
     typeof cellGap === "number"
       ? `${cellGap}px`
       : (cellGap as Gap)?.col !== undefined
-        ? `${(cellGap as Gap).col}px`
-        : "5%";
+      ? `${(cellGap as Gap).col}px`
+      : "5%";
   const rowGap =
     typeof cellGap === "number"
       ? `${cellGap}px`
       : (cellGap as Gap)?.row !== undefined
-        ? `${(cellGap as Gap).row}px`
-        : "5%";
+      ? `${(cellGap as Gap).row}px`
+      : "5%";
 
   const enterDur = duration.enter;
   const leaveDur = duration.leave;
@@ -125,26 +144,28 @@ const Cubes: React.FC<CubesProps> = ({
 
   const resetAll = useCallback(() => {
     if (!sceneRef.current) return;
-    sceneRef.current.querySelectorAll<HTMLDivElement>(".cube").forEach((cube) =>
-      gsap.to(cube, {
-        duration: leaveDur,
-        rotateX: 0,
-        rotateY: 0,
-        ease: "power3.out",
-      })
-    );
+    sceneRef.current
+      .querySelectorAll<HTMLDivElement>(".cube")
+      .forEach((cube) =>
+        gsap.to(cube, {
+          duration: leaveDur,
+          rotateX: 0,
+          rotateY: 0,
+          ease: "power3.out",
+        })
+      );
   }, [leaveDur]);
 
   const onTouchMove = useCallback(
     (e: TouchEvent) => {
-      e.preventDefault(); 
+      e.preventDefault();
       userActiveRef.current = true;
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
 
       const rect = sceneRef.current!.getBoundingClientRect();
       const cellW = rect.width / gridSize;
       const cellH = rect.height / gridSize;
-      
+
       const touch = e.touches[0];
       const colCenter = (touch.clientX - rect.left) / cellW;
       const rowCenter = (touch.clientY - rect.top) / cellH;
@@ -176,13 +197,14 @@ const Cubes: React.FC<CubesProps> = ({
       const rect = sceneRef.current.getBoundingClientRect();
       const cellW = rect.width / gridSize;
       const cellH = rect.height / gridSize;
-      
-      // 터치와 마우스 모두 지원
-      const clientX = (e as MouseEvent).clientX || 
-                     ((e as TouchEvent).touches && (e as TouchEvent).touches[0].clientX);
-      const clientY = (e as MouseEvent).clientY || 
-                     ((e as TouchEvent).touches && (e as TouchEvent).touches[0].clientY);
-      
+
+      const clientX =
+        (e as MouseEvent).clientX ||
+        ((e as TouchEvent).touches && (e as TouchEvent).touches[0].clientX);
+      const clientY =
+        (e as MouseEvent).clientY ||
+        ((e as TouchEvent).touches && (e as TouchEvent).touches[0].clientY);
+
       const colHit = Math.floor((clientX - rect.left) / cellW);
       const rowHit = Math.floor((clientY - rect.top) / cellH);
 
@@ -271,20 +293,20 @@ const Cubes: React.FC<CubesProps> = ({
     el.addEventListener("pointermove", onPointerMove);
     el.addEventListener("pointerleave", resetAll);
     el.addEventListener("click", onClick);
-    
+
     el.addEventListener("touchmove", onTouchMove, { passive: false });
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchend", onTouchEnd, { passive: true });
-    
+
     return () => {
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerleave", resetAll);
       el.removeEventListener("click", onClick);
-      
+
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchend", onTouchEnd);
-      
+
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     };
@@ -304,10 +326,9 @@ const Cubes: React.FC<CubesProps> = ({
     gridAutoRows: "1fr",
   };
   const wrapperStyle = {
-    "--cube-face-border": borderStyle,
-    "--cube-face-bg": faceColor,
-    "--cube-face-shadow":
-      shadow === true ? "0 0 6px rgba(0,0,0,.5)" : shadow || "none",
+    "--cube-face-border": "1px solid hsl(var(--primary-foreground))",
+    "--cube-face-bg": "hsl(var(--background))",
+    "--cube-face-shadow": "0 0 6px hsl(var(--primary-foreground))",
     ...(cubeSize
       ? {
           width: `${gridSize * cubeSize}px`,
@@ -318,7 +339,10 @@ const Cubes: React.FC<CubesProps> = ({
 
   return (
     <div
-      className="relative w-1/2 max-md:w-11/12 aspect-square"
+      className={cn(
+        "relative w-1/2 max-md:w-11/12 aspect-square",
+        className
+      )}
       style={wrapperStyle}
     >
       <div ref={sceneRef} className="grid w-full h-full" style={sceneStyle}>

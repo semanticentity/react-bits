@@ -1,4 +1,17 @@
-import React, { useRef, useEffect, CSSProperties } from "react";
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, CSSProperties, useState } from "react";
+import { cn } from "@/lib/utils";
 
 class Grad {
   x: number;
@@ -128,8 +141,6 @@ interface Config {
 }
 
 interface WavesProps {
-  lineColor?: string;
-  backgroundColor?: string;
   waveSpeedX?: number;
   waveSpeedY?: number;
   waveAmpX?: number;
@@ -144,8 +155,6 @@ interface WavesProps {
 }
 
 const Waves: React.FC<WavesProps> = ({
-  lineColor = "black",
-  backgroundColor = "transparent",
   waveSpeedX = 0.0125,
   waveSpeedY = 0.005,
   waveAmpX = 32,
@@ -161,6 +170,8 @@ const Waves: React.FC<WavesProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const [lineColor, setLineColor] = useState("hsl(var(--primary))");
+  const [backgroundColor, setBackgroundColor] = useState("hsl(var(--background))");
   const boundingRef = useRef<{
     width: number;
     height: number;
@@ -201,6 +212,16 @@ const Waves: React.FC<WavesProps> = ({
   });
 
   const frameIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const background = computedStyle.getPropertyValue("--background").trim();
+      setLineColor(`hsl(${primary})`);
+      setBackgroundColor(`hsl(${background})`);
+    }
+  }, []);
 
   useEffect(() => {
     configRef.current = {
@@ -424,7 +445,10 @@ const Waves: React.FC<WavesProps> = ({
         backgroundColor,
         ...style,
       }}
-      className={`absolute top-0 left-0 w-full h-full overflow-hidden ${className}`}
+      className={cn(
+        "absolute top-0 left-0 w-full h-full overflow-hidden",
+        className
+      )}
     >
       <div
         className="absolute top-0 left-0 bg-[#160000] rounded-full w-[0.5rem] h-[0.5rem]"

@@ -1,9 +1,21 @@
-import { useRef, useEffect } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import { useRef, useEffect, useState } from "react";
 import { Renderer, Program, Triangle, Mesh } from "ogl";
+import { cn } from "@/lib/utils";
 
 type Props = {
   enableRainbow?: boolean;
-  gridColor?: string;
   rippleIntensity?: number;
   gridSize?: number;
   gridThickness?: number;
@@ -14,11 +26,11 @@ type Props = {
   gridRotation?: number;
   mouseInteraction?: boolean;
   mouseInteractionRadius?: number;
+  className?: string;
 };
 
 const RippleGrid: React.FC<Props> = ({
   enableRainbow = false,
-  gridColor = "#ffffff",
   rippleIntensity = 0.05,
   gridSize = 10.0,
   gridThickness = 15.0,
@@ -29,26 +41,66 @@ const RippleGrid: React.FC<Props> = ({
   gridRotation = 0,
   mouseInteraction = true,
   mouseInteractionRadius = 1,
+  className,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mousePositionRef = useRef({ x: 0.5, y: 0.5 });
   const targetMouseRef = useRef({ x: 0.5, y: 0.5 });
   const mouseInfluenceRef = useRef(0);
   const uniformsRef = useRef<any>(null);
+  const [gridColor, setGridColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setGridColor(`hsl(${primary})`);
+    }
+  }, []);
+
+  const hslToRgb = (hsl: string): [number, number, number] => {
+    if (!hsl) return [1, 1, 1];
+    const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+    const sNormalized = s / 100;
+    const lNormalized = l / 100;
+
+    let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+      x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+      m = lNormalized - c / 2,
+      r = 0,
+      g = 0,
+      b = 0;
+
+    if (0 <= h && h < 60) {
+      r = c;
+      g = x;
+      b = 0;
+    } else if (60 <= h && h < 120) {
+      r = x;
+      g = c;
+      b = 0;
+    } else if (120 <= h && h < 180) {
+      r = 0;
+      g = c;
+      b = x;
+    } else if (180 <= h && h < 240) {
+      r = 0;
+      g = x;
+      b = c;
+    } else if (240 <= h && h < 300) {
+      r = x;
+      g = 0;
+      b = c;
+    } else if (300 <= h && h < 360) {
+      r = c;
+      g = 0;
+      b = x;
+    }
+    return [r + m, g + m, b + m];
+  };
 
   useEffect(() => {
     if (!containerRef.current) return;
-
-    const hexToRgb = (hex: string): [number, number, number] => {
-      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-      return result
-        ? [
-            parseInt(result[1], 16) / 255,
-            parseInt(result[2], 16) / 255,
-            parseInt(result[3], 16) / 255,
-          ]
-        : [1, 1, 1];
-    };
 
     const renderer = new Renderer({
       dpr: Math.min(window.devicePixelRatio, 2),
@@ -166,7 +218,7 @@ void main() {
       iTime: { value: 0 },
       iResolution: { value: [1, 1] },
       enableRainbow: { value: enableRainbow },
-      gridColor: { value: hexToRgb(gridColor) },
+      gridColor: { value: hslToRgb(gridColor) },
       rippleIntensity: { value: rippleIntensity },
       gridSize: { value: gridSize },
       gridThickness: { value: gridThickness },
@@ -277,7 +329,7 @@ void main() {
     };
 
     uniformsRef.current.enableRainbow.value = enableRainbow;
-    uniformsRef.current.gridColor.value = hexToRgb(gridColor);
+    uniformsRef.current.gridColor.value = hslToRgb(gridColor);
     uniformsRef.current.rippleIntensity.value = rippleIntensity;
     uniformsRef.current.gridSize.value = gridSize;
     uniformsRef.current.gridThickness.value = gridThickness;
@@ -306,7 +358,10 @@ void main() {
   return (
     <div
       ref={containerRef}
-      className="w-full h-full relative overflow-hidden [&_canvas]:block"
+      className={cn(
+        "w-full h-full relative overflow-hidden [&_canvas]:block",
+        className
+      )}
     />
   );
 };

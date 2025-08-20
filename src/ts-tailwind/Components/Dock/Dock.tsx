@@ -1,22 +1,34 @@
 "use client";
 
+// Dependency: `motion`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 import {
+  AnimatePresence,
   motion,
   MotionValue,
   useMotionValue,
   useSpring,
   useTransform,
   type SpringOptions,
-  AnimatePresence,
-} from "motion/react";
-import React, {
-  Children,
-  cloneElement,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+} from "framer-motion";
+import React, { Children, cloneElement, useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
 
 export type DockItemData = {
   icon: React.ReactNode;
@@ -29,9 +41,7 @@ export type DockProps = {
   items: DockItemData[];
   className?: string;
   distance?: number;
-  panelHeight?: number;
   baseItemSize?: number;
-  dockHeight?: number;
   magnification?: number;
   spring?: SpringOptions;
 };
@@ -49,7 +59,7 @@ type DockItemProps = {
 
 function DockItem({
   children,
-  className = "",
+  className,
   onClick,
   mouseX,
   spring,
@@ -87,7 +97,10 @@ function DockItem({
       onFocus={() => isHovered.set(1)}
       onBlur={() => isHovered.set(0)}
       onClick={onClick}
-      className={`relative inline-flex items-center justify-center rounded-full bg-[#060010] border-neutral-700 border-2 shadow-md ${className}`}
+      className={cn(
+        "relative inline-flex items-center justify-center rounded-full border-2 border-border bg-card shadow-md",
+        className
+      )}
       tabIndex={0}
       role="button"
       aria-haspopup="true"
@@ -104,7 +117,7 @@ type DockLabelProps = {
   children: React.ReactNode;
 };
 
-function DockLabel({ children, className = "", ...rest }: DockLabelProps) {
+function DockLabel({ children, className, ...rest }: DockLabelProps) {
   const { isHovered } = rest as { isHovered: MotionValue<number> };
   const [isVisible, setIsVisible] = useState(false);
 
@@ -123,7 +136,10 @@ function DockLabel({ children, className = "", ...rest }: DockLabelProps) {
           animate={{ opacity: 1, y: -10 }}
           exit={{ opacity: 0, y: 0 }}
           transition={{ duration: 0.2 }}
-          className={`${className} absolute -top-6 left-1/2 w-fit whitespace-pre rounded-md border border-neutral-700 bg-[#060010] px-2 py-0.5 text-xs text-white`}
+          className={cn(
+            "absolute -top-6 left-1/2 w-fit whitespace-pre rounded-md border border-border bg-popover px-2 py-0.5 text-xs text-popover-foreground",
+            className
+          )}
           role="tooltip"
           style={{ x: "-50%" }}
         >
@@ -139,50 +155,29 @@ type DockIconProps = {
   children: React.ReactNode;
 };
 
-function DockIcon({ children, className = "" }: DockIconProps) {
-  return (
-    <div className={`flex items-center justify-center ${className}`}>
-      {children}
-    </div>
-  );
+function DockIcon({ children, className }: DockIconProps) {
+  return <div className={cn("flex items-center justify-center", className)}>{children}</div>;
 }
 
 export default function Dock({
   items,
-  className = "",
+  className,
   spring = { mass: 0.1, stiffness: 150, damping: 12 },
   magnification = 70,
   distance = 200,
-  panelHeight = 64,
-  dockHeight = 256,
   baseItemSize = 50,
 }: DockProps) {
   const mouseX = useMotionValue(Infinity);
-  const isHovered = useMotionValue(0);
-
-  const maxHeight = useMemo(
-    () => Math.max(dockHeight, magnification + magnification / 2 + 4),
-    [magnification]
-  );
-  const heightRow = useTransform(isHovered, [0, 1], [panelHeight, maxHeight]);
-  const height = useSpring(heightRow, spring);
 
   return (
-    <motion.div
-      style={{ height, scrollbarWidth: "none" }}
-      className="mx-2 flex max-w-full items-center"
-    >
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2">
       <motion.div
-        onMouseMove={({ pageX }) => {
-          isHovered.set(1);
-          mouseX.set(pageX);
-        }}
-        onMouseLeave={() => {
-          isHovered.set(0);
-          mouseX.set(Infinity);
-        }}
-        className={`${className} absolute bottom-2 left-1/2 transform -translate-x-1/2 flex items-end w-fit gap-4 rounded-2xl border-neutral-700 border-2 pb-2 px-4`}
-        style={{ height: panelHeight }}
+        onMouseMove={(e) => mouseX.set(e.pageX)}
+        onMouseLeave={() => mouseX.set(Infinity)}
+        className={cn(
+          "flex h-16 items-end gap-4 rounded-2xl border-2 border-border bg-card/50 px-4 pb-2 backdrop-blur-md",
+          className
+        )}
         role="toolbar"
         aria-label="Application dock"
       >
@@ -202,6 +197,6 @@ export default function Dock({
           </DockItem>
         ))}
       </motion.div>
-    </motion.div>
+    </div>
   );
 }

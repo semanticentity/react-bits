@@ -1,18 +1,39 @@
+"use client";
+
+// Dependency: `gsap`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 import React, { useEffect, useRef, ReactNode } from "react";
 import { gsap } from "gsap";
 
+import { cn } from "@/lib/utils";
+
 interface DecayCardProps {
-  width?: number;
-  height?: number;
   image?: string;
   children?: ReactNode;
+  className?: string;
+  childrenClassName?: string;
 }
 
 const DecayCard: React.FC<DecayCardProps> = ({
-  width = 300,
-  height = 400,
   image = "https://picsum.photos/300/400?grayscale",
   children,
+  className,
+  childrenClassName,
 }) => {
   const svgRef = useRef<HTMLDivElement | null>(null);
   const displacementMapRef = useRef<SVGFEDisplacementMapElement | null>(null);
@@ -27,17 +48,10 @@ const DecayCard: React.FC<DecayCardProps> = ({
   });
 
   useEffect(() => {
-    const lerp = (a: number, b: number, n: number): number =>
-      (1 - n) * a + n * b;
-    const map = (
-      x: number,
-      a: number,
-      b: number,
-      c: number,
-      d: number
-    ): number => ((x - a) * (d - c)) / (b - a) + c;
-    const distance = (x1: number, x2: number, y1: number, y2: number): number =>
-      Math.hypot(x1 - x2, y1 - y2);
+    const lerp = (a: number, b: number, n: number): number => (1 - n) * a + n * b;
+    const map = (x: number, a: number, b: number, c: number, d: number): number =>
+      ((x - a) * (d - c)) / (b - a) + c;
+    const distance = (x1: number, x2: number, y1: number, y2: number): number => Math.hypot(x1 - x2, y1 - y2);
 
     const handleResize = (): void => {
       winsize.current = {
@@ -125,15 +139,11 @@ const DecayCard: React.FC<DecayCardProps> = ({
   }, []);
 
   return (
-    <div
-      ref={svgRef}
-      className="relative"
-      style={{ width: `${width}px`, height: `${height}px` }}
-    >
+    <div ref={svgRef} className={cn("relative h-[400px] w-[300px]", className)}>
       <svg
         viewBox="-60 -75 720 900"
         preserveAspectRatio="xMidYMid slice"
-        className="relative w-full h-full block [will-change:transform]"
+        className="relative block h-full w-full [will-change:transform]"
       >
         <filter id="imgFilter">
           <feTurbulence
@@ -174,7 +184,12 @@ const DecayCard: React.FC<DecayCardProps> = ({
           />
         </g>
       </svg>
-      <div className="absolute bottom-[1.2em] left-[1em] tracking-[-0.5px] font-black text-[2.5rem] leading-[1.5em] first-line:text-[6rem]">
+      <div
+        className={cn(
+          "absolute bottom-[1.2em] left-[1em] text-[2.5rem] font-black leading-[1.5em] tracking-[-0.5px] first-line:text-[6rem]",
+          childrenClassName
+        )}
+      >
         {children}
       </div>
     </div>

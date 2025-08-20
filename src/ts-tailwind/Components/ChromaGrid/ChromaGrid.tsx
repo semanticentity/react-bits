@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useRef, useEffect } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 export interface ChromaItem {
   image: string;
@@ -7,8 +20,6 @@ export interface ChromaItem {
   subtitle: string;
   handle?: string;
   location?: string;
-  borderColor?: string;
-  gradient?: string;
   url?: string;
 }
 
@@ -43,8 +54,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Alex Rivera",
       subtitle: "Full Stack Developer",
       handle: "@alexrivera",
-      borderColor: "#4F46E5",
-      gradient: "linear-gradient(145deg,#4F46E5,#000)",
       url: "https://github.com/",
     },
     {
@@ -52,8 +61,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Jordan Chen",
       subtitle: "DevOps Engineer",
       handle: "@jordanchen",
-      borderColor: "#10B981",
-      gradient: "linear-gradient(210deg,#10B981,#000)",
       url: "https://linkedin.com/in/",
     },
     {
@@ -61,8 +68,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Morgan Blake",
       subtitle: "UI/UX Designer",
       handle: "@morganblake",
-      borderColor: "#F59E0B",
-      gradient: "linear-gradient(165deg,#F59E0B,#000)",
       url: "https://dribbble.com/",
     },
     {
@@ -70,8 +75,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Casey Park",
       subtitle: "Data Scientist",
       handle: "@caseypark",
-      borderColor: "#EF4444",
-      gradient: "linear-gradient(195deg,#EF4444,#000)",
       url: "https://kaggle.com/",
     },
     {
@@ -79,8 +82,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Sam Kim",
       subtitle: "Mobile Developer",
       handle: "@thesamkim",
-      borderColor: "#8B5CF6",
-      gradient: "linear-gradient(225deg,#8B5CF6,#000)",
       url: "https://github.com/",
     },
     {
@@ -88,8 +89,6 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
       title: "Tyler Rodriguez",
       subtitle: "Cloud Architect",
       handle: "@tylerrod",
-      borderColor: "#06B6D4",
-      gradient: "linear-gradient(135deg,#06B6D4,#000)",
       url: "https://aws.amazon.com/",
     },
   ];
@@ -146,12 +145,24 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
     c.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
   };
 
+  const cardColors = [
+    "from-primary to-background",
+    "from-secondary to-background",
+    "from-accent to-background",
+    "from-primary to-background",
+    "from-secondary to-background",
+    "from-accent to-background",
+  ];
+
   return (
     <div
       ref={rootRef}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
-      className={`relative w-full h-full flex flex-wrap justify-center items-start gap-3 ${className}`}
+      className={cn(
+        "relative w-full h-full flex flex-wrap justify-center items-start gap-3",
+        className
+      )}
       style={
         {
           "--r": `${radius}px`,
@@ -165,11 +176,13 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
           key={i}
           onMouseMove={handleCardMove}
           onClick={() => handleCardClick(c.url)}
-          className="group relative flex flex-col w-[300px] rounded-[20px] overflow-hidden border-2 border-transparent transition-colors duration-300 cursor-pointer"
+          className={cn(
+            "group relative flex flex-col w-[300px] rounded-[20px] overflow-hidden border-2 border-transparent transition-colors duration-300 cursor-pointer",
+            `bg-gradient-to-br ${cardColors[i % cardColors.length]}`
+          )}
           style={
             {
-              "--card-border": c.borderColor || "transparent",
-              background: c.gradient,
+              "--card-border": "hsl(var(--border))",
               "--spotlight-color": "rgba(255,255,255,0.3)",
             } as React.CSSProperties
           }
@@ -189,7 +202,7 @@ const ChromaGrid: React.FC<ChromaGridProps> = ({
               className="w-full h-full object-cover rounded-[10px]"
             />
           </div>
-          <footer className="relative z-10 p-3 text-white font-sans grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+          <footer className="relative z-10 p-3 text-primary-foreground font-sans grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
             <h3 className="m-0 text-[1.05rem] font-semibold">{c.title}</h3>
             {c.handle && (
               <span className="text-[0.95rem] opacity-80 text-right">

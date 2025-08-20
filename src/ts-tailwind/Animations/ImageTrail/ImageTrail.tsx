@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useRef, useEffect } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 function lerp(a: number, b: number, n: number): number {
   return (1 - n) * a + n * b;

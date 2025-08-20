@@ -1,4 +1,16 @@
+"use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { useRef, useEffect, useState, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 interface FadeContentProps {
   children: ReactNode;
@@ -48,11 +60,11 @@ const FadeContent: React.FC<FadeContentProps> = ({
   return (
     <div
       ref={ref}
-      className={className}
+      className={cn(className)}
       style={{
         opacity: inView ? 1 : initialOpacity,
         transition: `opacity ${duration}ms ${easing}, filter ${duration}ms ${easing}`,
-        filter: blur ? (inView ? 'blur(0px)' : 'blur(10px)') : 'none',
+        filter: blur ? (inView ? "blur(0px)" : "blur(10px)") : "none",
       }}
     >
       {children}

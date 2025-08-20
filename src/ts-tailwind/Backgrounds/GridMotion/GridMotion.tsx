@@ -1,18 +1,37 @@
-import { useEffect, useRef, FC } from "react";
+"use client";
+
+// Installation: npm install gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import { useEffect, useRef, FC, useState } from "react";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 interface GridMotionProps {
   items?: string[];
-  gradientColor?: string;
+  className?: string;
 }
 
-const GridMotion: FC<GridMotionProps> = ({
-  items = [],
-  gradientColor = "black",
-}) => {
+const GridMotion: FC<GridMotionProps> = ({ items = [], className }) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const mouseXRef = useRef<number>(window.innerWidth / 2);
+  const [gradientColor, setGradientColor] = useState("hsl(var(--background))");
+
+  useEffect(() => {
+    if (gridRef.current) {
+      const computedStyle = getComputedStyle(gridRef.current);
+      const bgColor = computedStyle.getPropertyValue("--background").trim();
+      setGradientColor(`hsl(${bgColor})`);
+    }
+  }, []);
 
   const totalItems = 28;
   const defaultItems = Array.from(
@@ -63,7 +82,10 @@ const GridMotion: FC<GridMotionProps> = ({
   }, []);
 
   return (
-    <div ref={gridRef} className="h-full w-full overflow-hidden">
+    <div
+      ref={gridRef}
+      className={cn("h-full w-full overflow-hidden", className)}
+    >
       <section
         className="w-full h-screen overflow-hidden relative flex items-center justify-center"
         style={{
@@ -85,7 +107,7 @@ const GridMotion: FC<GridMotionProps> = ({
                 const content = combinedItems[rowIndex * 7 + itemIndex];
                 return (
                   <div key={itemIndex} className="relative">
-                    <div className="relative w-full h-full overflow-hidden rounded-[10px] bg-[#111] flex items-center justify-center text-white text-[1.5rem]">
+                    <div className="relative w-full h-full overflow-hidden rounded-[10px] bg-background flex items-center justify-center text-foreground text-[1.5rem]">
                       {typeof content === "string" &&
                       content.startsWith("http") ? (
                         <div

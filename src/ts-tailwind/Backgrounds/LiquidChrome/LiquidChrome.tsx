@@ -1,8 +1,20 @@
-import React, { useRef, useEffect } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useState } from "react";
 import { Renderer, Program, Mesh, Triangle } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface LiquidChromeProps extends React.HTMLAttributes<HTMLDivElement> {
-  baseColor?: [number, number, number];
   speed?: number;
   amplitude?: number;
   frequencyX?: number;
@@ -11,15 +23,65 @@ interface LiquidChromeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const LiquidChrome: React.FC<LiquidChromeProps> = ({
-  baseColor = [0.1, 0.1, 0.1],
   speed = 0.2,
   amplitude = 0.5,
   frequencyX = 3,
   frequencyY = 2,
   interactive = true,
+  className,
   ...props
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [baseColor, setBaseColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setBaseColor(`hsl(${primary})`);
+    }
+  }, []);
+
+  const hslToRgb = (hsl: string): [number, number, number] => {
+    if (!hsl) return [0, 0, 0];
+    const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+    const sNormalized = s / 100;
+    const lNormalized = l / 100;
+
+    let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+      x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+      m = lNormalized - c / 2,
+      r = 0,
+      g = 0,
+      b = 0;
+
+    if (0 <= h && h < 60) {
+      r = c;
+      g = x;
+      b = 0;
+    } else if (60 <= h && h < 120) {
+      r = x;
+      g = c;
+      b = 0;
+    } else if (120 <= h && h < 180) {
+      r = 0;
+      g = c;
+      b = x;
+    } else if (180 <= h && h < 240) {
+      r = 0;
+      g = x;
+      b = c;
+    } else if (240 <= h && h < 300) {
+      r = x;
+      g = 0;
+      b = c;
+    } else if (300 <= h && h < 360) {
+      r = c;
+      g = 0;
+      b = x;
+    }
+    return [r + m, g + m, b + m];
+  };
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -96,7 +158,7 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
             gl.canvas.width / gl.canvas.height,
           ]),
         },
-        uBaseColor: { value: new Float32Array(baseColor) },
+        uBaseColor: { value: new Float32Array(hslToRgb(baseColor)) },
         uAmplitude: { value: amplitude },
         uFrequencyX: { value: frequencyX },
         uFrequencyY: { value: frequencyY },
@@ -172,7 +234,7 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
   return (
     <div
       ref={containerRef}
-      className="w-full h-full"
+      className={cn("w-full h-full", className)}
       {...props}
     />
   );

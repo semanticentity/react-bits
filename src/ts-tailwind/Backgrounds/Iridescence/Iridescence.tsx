@@ -1,5 +1,18 @@
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 const vertexShader = `
 attribute vec2 uv;
@@ -45,21 +58,30 @@ void main() {
 `;
 
 interface IridescenceProps {
-  color?: [number, number, number];
   speed?: number;
   amplitude?: number;
   mouseReact?: boolean;
+  className?: string;
 }
 
 export default function Iridescence({
-  color = [1, 1, 1],
   speed = 1.0,
   amplitude = 0.1,
   mouseReact = true,
+  className,
   ...rest
 }: IridescenceProps) {
   const ctnDom = useRef<HTMLDivElement>(null);
   const mousePos = useRef({ x: 0.5, y: 0.5 });
+  const [color, setColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (ctnDom.current) {
+      const computedStyle = getComputedStyle(ctnDom.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setColor(`hsl(${primary})`);
+    }
+  }, []);
 
   useEffect(() => {
     if (!ctnDom.current) return;
@@ -90,7 +112,7 @@ export default function Iridescence({
       fragment: fragmentShader,
       uniforms: {
         uTime: { value: 0 },
-        uColor: { value: new Color(...color) },
+        uColor: { value: new Color(color) },
         uResolution: {
           value: new Color(
             gl.canvas.width,
@@ -98,7 +120,9 @@ export default function Iridescence({
             gl.canvas.width / gl.canvas.height
           ),
         },
-        uMouse: { value: new Float32Array([mousePos.current.x, mousePos.current.y]) },
+        uMouse: {
+          value: new Float32Array([mousePos.current.x, mousePos.current.y]),
+        },
         uAmplitude: { value: amplitude },
         uSpeed: { value: speed },
       },
@@ -141,7 +165,7 @@ export default function Iridescence({
   return (
     <div
       ref={ctnDom}
-      className="w-full h-full"
+      className={cn("w-full h-full", className)}
       {...rest}
     />
   );

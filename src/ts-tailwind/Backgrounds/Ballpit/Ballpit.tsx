@@ -1,4 +1,16 @@
-import React, { useRef, useEffect } from "react";
+"use client";
+
+// Installation: npm install three gsap
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, useState } from "react";
 import {
   Clock,
   PerspectiveCamera,
@@ -25,6 +37,7 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Observer } from "gsap/Observer";
 import { gsap } from "gsap";
+import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(Observer);
 
@@ -565,22 +578,40 @@ function createPointerData(
   if (!pointerMap.has(options.domElement)) {
     pointerMap.set(options.domElement, defaultData);
     if (!globalPointerActive) {
-      document.body.addEventListener("pointermove", onPointerMove as EventListener);
-      document.body.addEventListener("pointerleave", onPointerLeave as EventListener);
+      document.body.addEventListener(
+        "pointermove",
+        onPointerMove as EventListener
+      );
+      document.body.addEventListener(
+        "pointerleave",
+        onPointerLeave as EventListener
+      );
       document.body.addEventListener("click", onPointerClick as EventListener);
 
-      document.body.addEventListener("touchstart", onTouchStart as EventListener, {
-        passive: false,
-      });
-      document.body.addEventListener("touchmove", onTouchMove as EventListener, {
-        passive: false,
-      });
+      document.body.addEventListener(
+        "touchstart",
+        onTouchStart as EventListener,
+        {
+          passive: false,
+        }
+      );
+      document.body.addEventListener(
+        "touchmove",
+        onTouchMove as EventListener,
+        {
+          passive: false,
+        }
+      );
       document.body.addEventListener("touchend", onTouchEnd as EventListener, {
         passive: false,
       });
-      document.body.addEventListener("touchcancel", onTouchEnd as EventListener, {
-        passive: false,
-      });
+      document.body.addEventListener(
+        "touchcancel",
+        onTouchEnd as EventListener,
+        {
+          passive: false,
+        }
+      );
       globalPointerActive = true;
     }
   }
@@ -910,6 +941,7 @@ function createBallpit(
 interface BallpitProps {
   className?: string;
   followCursor?: boolean;
+  colors?: number[];
   [key: string]: any;
 }
 
@@ -920,6 +952,23 @@ const Ballpit: React.FC<BallpitProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const spheresInstanceRef = useRef<CreateBallpitReturn | null>(null);
+  const [colors, setColors] = useState([0x000000, 0x000000, 0x000000]);
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      const computedStyle = getComputedStyle(canvasRef.current);
+      const primary = new Color(
+        `hsl(${computedStyle.getPropertyValue("--primary").trim()})`
+      ).getHex();
+      const secondary = new Color(
+        `hsl(${computedStyle.getPropertyValue("--secondary").trim()})`
+      ).getHex();
+      const accent = new Color(
+        `hsl(${computedStyle.getPropertyValue("--accent").trim()})`
+      ).getHex();
+      setColors([primary, secondary, accent]);
+    }
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -927,6 +976,7 @@ const Ballpit: React.FC<BallpitProps> = ({
 
     spheresInstanceRef.current = createBallpit(canvas, {
       followCursor,
+      colors,
       ...props,
     });
 
@@ -936,9 +986,14 @@ const Ballpit: React.FC<BallpitProps> = ({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [colors]);
 
-  return <canvas className={`${className} w-full h-full`} ref={canvasRef} />;
+  return (
+    <canvas
+      className={cn("w-full h-full", className)}
+      ref={canvasRef}
+    />
+  );
 };
 
 export default Ballpit;

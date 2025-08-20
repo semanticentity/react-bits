@@ -1,3 +1,22 @@
+"use client";
+
+// Dependency: `ogl`
+//
+// Path: `@/lib/utils`
+//
+// You need to install `clsx` and `tailwind-merge`:
+//
+// npm i clsx tailwind-merge
+//
+// Then, create a `lib/utils.ts` file with the following content:
+//
+// import { type ClassValue, clsx } from "clsx"
+// import { twMerge } from "tailwind-merge"
+//
+// export function cn(...inputs: ClassValue[]) {
+//   return twMerge(clsx(inputs))
+// }
+
 import { useRef, useEffect } from "react";
 import {
   Renderer,
@@ -9,6 +28,7 @@ import {
   Texture,
   type OGLRenderingContext,
 } from "ogl";
+import { cn } from "@/lib/utils";
 
 type GL = OGLRenderingContext;
 type OGLProgram = Program;
@@ -166,18 +186,13 @@ function AutoBind(self: any, { include, exclude }: AutoBindOptions = {}) {
       for (const key of Reflect.ownKeys(object)) {
         properties.add([object, key]);
       }
-    } while (
-      (object = Reflect.getPrototypeOf(object)) &&
-      object !== Object.prototype
-    );
+    } while ((object = Reflect.getPrototypeOf(object)) && object !== Object.prototype);
     return properties;
   };
 
   const filter = (key: string | symbol) => {
     const match = (pattern: string | RegExp) =>
-      typeof pattern === "string"
-        ? key === pattern
-        : (pattern as RegExp).test(key.toString());
+      typeof pattern === "string" ? key === pattern : (pattern as RegExp).test(key.toString());
 
     if (include) return include.some(match);
     if (exclude) return !exclude.some(match);
@@ -198,14 +213,7 @@ function lerp(p1: number, p2: number, t: number): number {
   return p1 + (p2 - p1) * t;
 }
 
-function map(
-  num: number,
-  min1: number,
-  max1: number,
-  min2: number,
-  max2: number,
-  round = false
-): number {
+function map(num: number, min1: number, max1: number, min2: number, max2: number, round = false): number {
   const num1 = (num - min1) / (max1 - min1);
   const num2 = num1 * (max2 - min2) + min2;
   return round ? Math.round(num2) : num2;
@@ -289,10 +297,7 @@ class Media {
     img.src = this.image;
     img.onload = () => {
       texture.image = img;
-      this.program.uniforms.uImageSize.value = [
-        img.naturalWidth,
-        img.naturalHeight,
-      ];
+      this.program.uniforms.uImageSize.value = [img.naturalWidth, img.naturalHeight];
     };
   }
 
@@ -305,28 +310,17 @@ class Media {
   }
 
   setScale() {
-    this.plane.scale.x =
-      (this.viewport.width * this.planeWidth) / this.screen.width;
-    this.plane.scale.y =
-      (this.viewport.height * this.planeHeight) / this.screen.height;
+    this.plane.scale.x = (this.viewport.width * this.planeWidth) / this.screen.width;
+    this.plane.scale.y = (this.viewport.height * this.planeHeight) / this.screen.height;
     this.plane.position.x = 0;
-    this.program.uniforms.uPlaneSize.value = [
-      this.plane.scale.x,
-      this.plane.scale.y,
-    ];
+    this.program.uniforms.uPlaneSize.value = [this.plane.scale.x, this.plane.scale.y];
   }
 
-  onResize({
-    screen,
-    viewport,
-  }: { screen?: ScreenSize; viewport?: ViewportSize } = {}) {
+  onResize({ screen, viewport }: { screen?: ScreenSize; viewport?: ViewportSize } = {}) {
     if (screen) this.screen = screen;
     if (viewport) {
       this.viewport = viewport;
-      this.program.uniforms.uViewportSize.value = [
-        viewport.width,
-        viewport.height,
-      ];
+      this.program.uniforms.uViewportSize.value = [viewport.width, viewport.height];
     }
     this.setScale();
 
@@ -338,13 +332,7 @@ class Media {
 
   update(scroll: ScrollState) {
     this.plane.position.y = this.y - scroll.current - this.extra;
-    const position = map(
-      this.plane.position.y,
-      -this.viewport.height,
-      this.viewport.height,
-      5,
-      15
-    );
+    const position = map(this.plane.position.y, -this.viewport.height, this.viewport.height, 5, 15);
 
     this.program.uniforms.uPosition.value = position;
     this.program.uniforms.uTime.value += 0.04;
@@ -499,9 +487,7 @@ class Canvas {
     const width = height * this.camera.aspect;
     this.viewport = { width, height };
 
-    this.medias?.forEach((media) =>
-      media.onResize({ screen: this.screen, viewport: this.viewport })
-    );
+    this.medias?.forEach((media) => media.onResize({ screen: this.screen, viewport: this.viewport }));
   }
 
   onTouchDown(e: MouseEvent | TouchEvent) {
@@ -526,11 +512,7 @@ class Canvas {
   }
 
   update() {
-    this.scroll.current = lerp(
-      this.scroll.current,
-      this.scroll.target,
-      this.scroll.ease
-    );
+    this.scroll.current = lerp(this.scroll.current, this.scroll.target, this.scroll.ease);
     this.medias?.forEach((media) => media.update(this.scroll));
     this.renderer.render({ scene: this.scene, camera: this.camera });
     this.scroll.last = this.scroll.current;
@@ -604,15 +586,7 @@ export default function FlyingPosters({
       instanceRef.current?.destroy();
       instanceRef.current = null;
     };
-  }, [
-    items,
-    planeWidth,
-    planeHeight,
-    distortion,
-    scrollEase,
-    cameraFov,
-    cameraZ,
-  ]);
+  }, [items, planeWidth, planeHeight, distortion, scrollEase, cameraFov, cameraZ]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -642,10 +616,10 @@ export default function FlyingPosters({
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full overflow-hidden relative z-2 ${className}`}
+      className={cn("relative z-20 h-full w-full overflow-hidden", className)}
       {...props}
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      <canvas ref={canvasRef} className="block h-full w-full" />
     </div>
   );
 }

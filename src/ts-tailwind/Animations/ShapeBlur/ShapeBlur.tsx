@@ -1,5 +1,18 @@
-import React, { useRef, useEffect, FC } from 'react';
-import * as THREE from 'three';
+"use client";
+
+// Installation: npm install three
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useRef, useEffect, FC, useState } from "react";
+import * as THREE from "three";
+import { cn } from "@/lib/utils";
 
 const vertexShader = /* glsl */ `
 varying vec2 v_texcoord;
@@ -21,6 +34,7 @@ uniform float u_roundness;
 uniform float u_borderSize;
 uniform float u_circleSize;
 uniform float u_circleEdge;
+uniform vec3 u_color;
 
 #ifndef PI
 #define PI 3.1415926535897932384626433832795
@@ -119,7 +133,7 @@ void main() {
         sdf = fill(sdf, 0.05, sdfCircle) * 1.4;
     }
 
-    vec3 color = vec3(1.0);
+    vec3 color = u_color;
     float alpha = sdf;
     gl_FragColor = vec4(color.rgb, alpha);
 }
@@ -137,7 +151,7 @@ interface ShapeBlurProps {
 }
 
 const ShapeBlur: FC<ShapeBlurProps> = ({
-  className = '',
+  className = "",
   variation = 0,
   pixelRatioProp = 2,
   shapeSize = 1.2,
@@ -147,6 +161,16 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
   circleEdge = 0.5,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [color, setColor] = useState(new THREE.Color("hsl(var(--primary))"));
+
+  useEffect(() => {
+    if (mountRef.current) {
+      const primaryColor = getComputedStyle(mountRef.current)
+        .getPropertyValue("--primary")
+        .trim();
+      setColor(new THREE.Color(`hsl(${primaryColor})`));
+    }
+  }, []);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -184,6 +208,7 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
         u_borderSize: { value: borderSize },
         u_circleSize: { value: circleSize },
         u_circleEdge: { value: circleEdge },
+        u_color: { value: color },
       },
       defines: { VAR: variation },
       transparent: true,
@@ -198,8 +223,8 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
       vMouse.set(e.clientX - rect.left, e.clientY - rect.top);
     };
 
-    document.addEventListener('mousemove', onPointerMove);
-    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener("mousemove", onPointerMove);
+    document.addEventListener("pointermove", onPointerMove);
 
     const resize = () => {
       if (!mountRef.current) return;
@@ -223,7 +248,7 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
     };
 
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener("resize", resize);
 
     const ro = new ResizeObserver(() => resize());
     ro.observe(mountRef.current as Element);
@@ -243,10 +268,10 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener("resize", resize);
       ro.disconnect();
-      document.removeEventListener('mousemove', onPointerMove);
-      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener("mousemove", onPointerMove);
+      document.removeEventListener("pointermove", onPointerMove);
       mount.removeChild(renderer.domElement);
       renderer.dispose();
     };
@@ -258,9 +283,15 @@ const ShapeBlur: FC<ShapeBlurProps> = ({
     borderSize,
     circleSize,
     circleEdge,
+    color,
   ]);
 
-  return <div ref={mountRef} className={`w-full h-full ${className}`} />;
+  return (
+    <div
+      ref={mountRef}
+      className={cn("w-full h-full", className)}
+    />
+  );
 };
 
 export default ShapeBlur;

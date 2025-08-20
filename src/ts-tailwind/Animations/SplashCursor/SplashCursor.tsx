@@ -1,5 +1,16 @@
 "use client";
+
+// You need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import React, { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 
 interface ColorRGB {
   r: number;
@@ -20,8 +31,8 @@ interface SplashCursorProps {
   SPLAT_FORCE?: number;
   SHADING?: boolean;
   COLOR_UPDATE_SPEED?: number;
-  BACK_COLOR?: ColorRGB;
   TRANSPARENT?: boolean;
+  className?: string;
 }
 
 interface Pointer {
@@ -65,8 +76,8 @@ export default function SplashCursor({
   SPLAT_FORCE = 6000,
   SHADING = true,
   COLOR_UPDATE_SPEED = 10,
-  BACK_COLOR = { r: 0.5, g: 0, b: 0 },
-  TRANSPARENT = true
+  TRANSPARENT = true,
+  className,
 }: SplashCursorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -90,7 +101,7 @@ export default function SplashCursor({
       SHADING,
       COLOR_UPDATE_SPEED: COLOR_UPDATE_SPEED!,
       PAUSED: false,
-      BACK_COLOR,
+      BACK_COLOR: { r: 0, g: 0, b: 0 },
       TRANSPARENT,
     };
 

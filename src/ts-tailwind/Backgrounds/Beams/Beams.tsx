@@ -1,3 +1,15 @@
+"use client";
+
+// Installation: npm install three @react-three/fiber @react-three/drei
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
 import {
   forwardRef,
   useImperativeHandle,
@@ -6,6 +18,7 @@ import {
   useMemo,
   FC,
   ReactNode,
+  useState,
 } from "react";
 
 import * as THREE from "three";
@@ -13,6 +26,7 @@ import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
 import { degToRad } from "three/src/math/MathUtils.js";
+import { cn } from "@/lib/utils";
 
 type UniformValue = THREE.IUniform<unknown> | unknown;
 
@@ -89,8 +103,15 @@ function extendMaterial<T extends THREE.Material = THREE.Material>(
   return mat;
 }
 
-const CanvasWrapper: FC<{ children: ReactNode }> = ({ children }) => (
-  <Canvas dpr={[1, 2]} frameloop="always" className="w-full h-full relative">
+const CanvasWrapper: FC<{ children: ReactNode; className?: string }> = ({
+  children,
+  className,
+}) => (
+  <Canvas
+    dpr={[1, 2]}
+    frameloop="always"
+    className={cn("w-full h-full relative", className)}
+  >
     {children}
   </Canvas>
 );
@@ -184,26 +205,39 @@ interface BeamsProps {
   beamWidth?: number;
   beamHeight?: number;
   beamNumber?: number;
-  lightColor?: string;
   speed?: number;
   noiseIntensity?: number;
   scale?: number;
   rotation?: number;
+  className?: string;
 }
 
 const Beams: FC<BeamsProps> = ({
   beamWidth = 2,
   beamHeight = 15,
   beamNumber = 12,
-  lightColor = "#ffffff",
   speed = 2,
   noiseIntensity = 1.75,
   scale = 0.2,
   rotation = 0,
+  className,
 }) => {
   const meshRef = useRef<
     THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
   >(null!);
+  const [lightColor, setLightColor] = useState("hsl(var(--primary))");
+  const [bgColor, setBgColor] = useState("hsl(var(--background))");
+
+  useEffect(() => {
+    const primaryColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--primary")
+      .trim();
+    const backgroundColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--background")
+      .trim();
+    setLightColor(`hsl(${primaryColor})`);
+    setBgColor(`hsl(${backgroundColor})`);
+  }, []);
 
   const beamMaterial = useMemo(
     () =>
@@ -263,7 +297,7 @@ const Beams: FC<BeamsProps> = ({
   );
 
   return (
-    <CanvasWrapper>
+    <CanvasWrapper className={className}>
       <group rotation={[0, 0, degToRad(rotation)]}>
         <PlaneNoise
           ref={meshRef}
@@ -275,7 +309,7 @@ const Beams: FC<BeamsProps> = ({
         <DirLight color={lightColor} position={[0, 3, 10]} />
       </group>
       <ambientLight intensity={1} />
-      <color attach="background" args={["#000000"]} />
+      <color attach="background" args={[bgColor]} />
       <PerspectiveCamera makeDefault position={[0, 0, 20]} fov={30} />
     </CanvasWrapper>
   );

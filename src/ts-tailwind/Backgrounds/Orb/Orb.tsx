@@ -1,20 +1,47 @@
-import { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import { useEffect, useRef, useState } from "react";
 import { Renderer, Program, Mesh, Triangle, Vec3 } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface OrbProps {
-  hue?: number;
   hoverIntensity?: number;
   rotateOnHover?: boolean;
   forceHoverState?: boolean;
+  className?: string;
 }
 
 export default function Orb({
-  hue = 0,
   hoverIntensity = 0.2,
   rotateOnHover = true,
   forceHoverState = false,
+  className,
 }: OrbProps) {
   const ctnDom = useRef<HTMLDivElement>(null);
+  const [hue, setHue] = useState(0);
+
+  useEffect(() => {
+    if (ctnDom.current) {
+      const computedStyle = getComputedStyle(ctnDom.current);
+      const primaryColor = computedStyle
+        .getPropertyValue("--primary")
+        .trim();
+      if (primaryColor) {
+        const [h] = primaryColor.split(" ").map(Number);
+        setHue(h);
+      }
+    }
+  }, []);
 
   const vert = /* glsl */ `
     precision highp float;
@@ -264,7 +291,8 @@ export default function Orb({
       program.uniforms.hoverIntensity.value = hoverIntensity;
 
       const effectiveHover = forceHoverState ? 1 : targetHover;
-      program.uniforms.hover.value += (effectiveHover - program.uniforms.hover.value) * 0.1;
+      program.uniforms.hover.value +=
+        (effectiveHover - program.uniforms.hover.value) * 0.1;
 
       if (rotateOnHover && effectiveHover > 0.5) {
         currentRot += dt * rotationSpeed;
@@ -285,5 +313,10 @@ export default function Orb({
     };
   }, [hue, hoverIntensity, rotateOnHover, forceHoverState]);
 
-  return <div ref={ctnDom} className="w-full h-full" />;
+  return (
+    <div
+      ref={ctnDom}
+      className={cn("w-full h-full", className)}
+    />
+  );
 }

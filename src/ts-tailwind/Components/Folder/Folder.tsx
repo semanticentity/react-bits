@@ -1,39 +1,15 @@
+"use client";
+
 import React, { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface FolderProps {
-  color?: string;
   size?: number;
   items?: React.ReactNode[];
   className?: string;
 }
 
-const darkenColor = (hex: string, percent: number): string => {
-  let color = hex.startsWith("#") ? hex.slice(1) : hex;
-  if (color.length === 3) {
-    color = color
-      .split("")
-      .map((c) => c + c)
-      .join("");
-  }
-  const num = parseInt(color, 16);
-  let r = (num >> 16) & 0xff;
-  let g = (num >> 8) & 0xff;
-  let b = num & 0xff;
-  r = Math.max(0, Math.min(255, Math.floor(r * (1 - percent))));
-  g = Math.max(0, Math.min(255, Math.floor(g * (1 - percent))));
-  b = Math.max(0, Math.min(255, Math.floor(b * (1 - percent))));
-  return (
-    "#" +
-    ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()
-  );
-};
-
-const Folder: React.FC<FolderProps> = ({
-  color = "#5227FF",
-  size = 1,
-  items = [],
-  className = "",
-}) => {
+const Folder: React.FC<FolderProps> = ({ size = 1, items = [], className = "" }) => {
   const maxItems = 3;
   const papers = items.slice(0, maxItems);
   while (papers.length < maxItems) {
@@ -45,11 +21,6 @@ const Folder: React.FC<FolderProps> = ({
     Array.from({ length: maxItems }, () => ({ x: 0, y: 0 }))
   );
 
-  const folderBackColor = darkenColor(color, 0.08);
-  const paper1 = darkenColor("#ffffff", 0.1);
-  const paper2 = darkenColor("#ffffff", 0.05);
-  const paper3 = "#ffffff";
-
   const handleClick = () => {
     setOpen((prev) => !prev);
     if (open) {
@@ -57,10 +28,7 @@ const Folder: React.FC<FolderProps> = ({
     }
   };
 
-  const handlePaperMouseMove = (
-    e: React.MouseEvent<HTMLDivElement, MouseEvent>,
-    index: number
-  ) => {
+  const handlePaperMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>, index: number) => {
     if (!open) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -74,26 +42,13 @@ const Folder: React.FC<FolderProps> = ({
     });
   };
 
-  const handlePaperMouseLeave = (
-    e: React.MouseEvent<HTMLDivElement, MouseEvent>,
-    index: number
-  ) => {
+  const handlePaperMouseLeave = (index: number) => {
     setPaperOffsets((prev) => {
       const newOffsets = [...prev];
       newOffsets[index] = { x: 0, y: 0 };
       return newOffsets;
     });
   };
-
-  const folderStyle: React.CSSProperties = {
-    "--folder-color": color,
-    "--folder-back-color": folderBackColor,
-    "--paper-1": paper1,
-    "--paper-2": paper2,
-    "--paper-3": paper3,
-  } as React.CSSProperties;
-
-  const scaleStyle = { transform: `scale(${size})` };
 
   const getOpenTransform = (index: number) => {
     if (index === 0) return "translate(-120%, -70%) rotate(-15deg)";
@@ -103,49 +58,53 @@ const Folder: React.FC<FolderProps> = ({
   };
 
   return (
-    <div style={scaleStyle} className={className}>
+    <div style={{ transform: `scale(${size})` }} className={className}>
       <div
-        className={`group relative transition-all duration-200 ease-in cursor-pointer ${
-          !open ? "hover:-translate-y-2" : ""
-        }`}
-        style={{
-          ...folderStyle,
-          transform: open ? "translateY(-8px)" : undefined,
-        }}
+        className={cn(
+          "group relative cursor-pointer transition-all duration-200 ease-in",
+          !open ? "hover:-translate-y-2" : "!-translate-y-2"
+        )}
         onClick={handleClick}
       >
-        <div
-          className="relative w-[100px] h-[80px] rounded-tl-0 rounded-tr-[10px] rounded-br-[10px] rounded-bl-[10px]"
-          style={{ backgroundColor: folderBackColor }}
-        >
-          <span
-            className="absolute z-0 bottom-[98%] left-0 w-[30px] h-[10px] rounded-tl-[5px] rounded-tr-[5px] rounded-bl-0 rounded-br-0"
-            style={{ backgroundColor: folderBackColor }}
-          ></span>
+        <div className="relative h-[80px] w-[100px] rounded-br-[10px] rounded-bl-[10px] rounded-tr-[10px] rounded-tl-0 bg-primary brightness-90">
+          <span className="absolute bottom-[98%] left-0 z-0 h-[10px] w-[30px] rounded-t-[5px] bg-primary brightness-90"></span>
           {papers.map((item, i) => {
-            let sizeClasses = "";
-            if (i === 0) sizeClasses = open ? "w-[70%] h-[80%]" : "w-[70%] h-[80%]";
-            if (i === 1) sizeClasses = open ? "w-[80%] h-[80%]" : "w-[80%] h-[70%]" ;
-            if (i === 2) sizeClasses = open ? "w-[90%] h-[80%]" : "w-[90%] h-[60%]";
+            const sizeClasses =
+              i === 0
+                ? "w-[70%] h-[80%]"
+                : i === 1
+                  ? "w-[80%] h-[70%]"
+                  : "w-[90%] h-[60%]";
+
+            const openSizeClasses =
+              i === 0
+                ? "w-[70%] h-[80%]"
+                : i === 1
+                  ? "w-[80%] h-[80%]"
+                  : "w-[90%] h-[80%]";
 
             const transformStyle = open
               ? `${getOpenTransform(i)} translate(${paperOffsets[i].x}px, ${paperOffsets[i].y}px)`
               : undefined;
 
+            const paperBg =
+              i === 0 ? "bg-card" : i === 1 ? "bg-card/90" : "bg-card/80";
+
             return (
               <div
                 key={i}
                 onMouseMove={(e) => handlePaperMouseMove(e, i)}
-                onMouseLeave={(e) => handlePaperMouseLeave(e, i)}
-                className={`absolute z-20 bottom-[10%] left-1/2 transition-all duration-300 ease-in-out ${
-                  !open
-                    ? "transform -translate-x-1/2 translate-y-[10%] group-hover:translate-y-0"
-                    : "hover:scale-110"
-                } ${sizeClasses}`}
+                onMouseLeave={() => handlePaperMouseLeave(i)}
+                className={cn(
+                  "absolute bottom-[10%] left-1/2 z-20 rounded-[10px] transition-all duration-300 ease-in-out",
+                  !open &&
+                    "translate-y-[10%] -translate-x-1/2 transition-all duration-300 ease-in-out group-hover:translate-y-0",
+                  open ? openSizeClasses : sizeClasses,
+                  open && "hover:scale-110"
+                )}
                 style={{
-                  ...(!open ? {} : { transform: transformStyle }),
-                  backgroundColor: i === 0 ? paper1 : i === 1 ? paper2 : paper3,
-                  borderRadius: "10px",
+                  transform: open ? transformStyle : "translateX(-50%) translateY(10%)",
+                  backgroundColor: paperBg,
                 }}
               >
                 {item}
@@ -153,24 +112,16 @@ const Folder: React.FC<FolderProps> = ({
             );
           })}
           <div
-            className={`absolute z-30 w-full h-full origin-bottom transition-all duration-300 ease-in-out ${
-              !open ? "group-hover:[transform:skew(15deg)_scaleY(0.6)]" : ""
-            }`}
-            style={{
-              backgroundColor: color,
-              borderRadius: "5px 10px 10px 10px",
-              ...(open && { transform: "skew(15deg) scaleY(0.6)" }),
-            }}
+            className={cn(
+              "absolute z-30 h-full w-full origin-bottom rounded-br-[10px] rounded-bl-[10px] rounded-tr-[10px] rounded-tl-[5px] bg-primary transition-all duration-300 ease-in-out",
+              !open ? "group-hover:[transform:skew(15deg)_scaleY(0.6)]" : "[transform:skew(15deg)_scaleY(0.6)]"
+            )}
           ></div>
           <div
-            className={`absolute z-30 w-full h-full origin-bottom transition-all duration-300 ease-in-out ${
-              !open ? "group-hover:[transform:skew(-15deg)_scaleY(0.6)]" : ""
-            }`}
-            style={{
-              backgroundColor: color,
-              borderRadius: "5px 10px 10px 10px",
-              ...(open && { transform: "skew(-15deg) scaleY(0.6)" }),
-            }}
+            className={cn(
+              "absolute z-30 h-full w-full origin-bottom rounded-br-[10px] rounded-bl-[10px] rounded-tr-[10px] rounded-tl-[5px] bg-primary transition-all duration-300 ease-in-out",
+              !open ? "group-hover:[transform:skew(-15deg)_scaleY(0.6)]" : "[transform:skew(-15deg)_scaleY(0.6)]"
+            )}
           ></div>
         </div>
       </div>

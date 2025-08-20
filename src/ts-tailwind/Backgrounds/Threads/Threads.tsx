@@ -1,11 +1,24 @@
-import React, { useEffect, useRef } from "react";
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useEffect, useRef, useState } from "react";
 import { Renderer, Program, Mesh, Triangle, Color } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface ThreadsProps {
-  color?: [number, number, number];
   amplitude?: number;
   distance?: number;
   enableMouseInteraction?: boolean;
+  className?: string;
 }
 
 const vertexShader = `
@@ -126,14 +139,64 @@ void main() {
 `;
 
 const Threads: React.FC<ThreadsProps> = ({
-  color = [1, 1, 1],
   amplitude = 1,
   distance = 0,
   enableMouseInteraction = false,
+  className,
   ...rest
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const animationFrameId = useRef<number>();
+  const [color, setColor] = useState("hsl(var(--primary))");
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      setColor(`hsl(${primary})`);
+    }
+  }, []);
+
+  const hslToRgb = (hsl: string): [number, number, number] => {
+    if (!hsl) return [1, 1, 1];
+    const [h, s, l] = hsl.match(/\d+/g)!.map(Number);
+    const sNormalized = s / 100;
+    const lNormalized = l / 100;
+
+    let c = (1 - Math.abs(2 * lNormalized - 1)) * sNormalized,
+      x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+      m = lNormalized - c / 2,
+      r = 0,
+      g = 0,
+      b = 0;
+
+    if (0 <= h && h < 60) {
+      r = c;
+      g = x;
+      b = 0;
+    } else if (60 <= h && h < 120) {
+      r = x;
+      g = c;
+      b = 0;
+    } else if (120 <= h && h < 180) {
+      r = 0;
+      g = c;
+      b = x;
+    } else if (180 <= h && h < 240) {
+      r = 0;
+      g = x;
+      b = c;
+    } else if (240 <= h && h < 300) {
+      r = x;
+      g = 0;
+      b = c;
+    } else if (300 <= h && h < 360) {
+      r = c;
+      g = 0;
+      b = x;
+    }
+    return [r + m, g + m, b + m];
+  };
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -159,7 +222,7 @@ const Threads: React.FC<ThreadsProps> = ({
             gl.canvas.width / gl.canvas.height
           ),
         },
-        uColor: { value: new Color(...color) },
+        uColor: { value: new Color(...hslToRgb(color)) },
         uAmplitude: { value: amplitude },
         uDistance: { value: distance },
         uMouse: { value: new Float32Array([0.5, 0.5]) },
@@ -228,7 +291,11 @@ const Threads: React.FC<ThreadsProps> = ({
   }, [color, amplitude, distance, enableMouseInteraction]);
 
   return (
-    <div ref={containerRef} className="w-full h-full relative" {...rest} />
+    <div
+      ref={containerRef}
+      className={cn("w-full h-full relative", className)}
+      {...rest}
+    />
   );
 };
 

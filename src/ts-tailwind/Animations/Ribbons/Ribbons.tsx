@@ -1,8 +1,20 @@
-import React, { useEffect, useRef } from 'react';
-import { Renderer, Transform, Vec3, Color, Polyline } from 'ogl';
+"use client";
+
+// Installation: npm install ogl
+// You also need to setup path aliases in your tsconfig.json or jsconfig.json:
+// {
+//   "compilerOptions": {
+//     "paths": {
+//       "@/*": ["./src/*"]
+//     }
+//   }
+// }
+
+import React, { useEffect, useRef, useState } from "react";
+import { Renderer, Transform, Vec3, Color, Polyline } from "ogl";
+import { cn } from "@/lib/utils";
 
 interface RibbonsProps {
-  colors?: string[];
   baseSpring?: number;
   baseFriction?: number;
   baseThickness?: number;
@@ -13,11 +25,10 @@ interface RibbonsProps {
   enableFade?: boolean;
   enableShaderEffect?: boolean;
   effectAmplitude?: number;
-  backgroundColor?: number[];
+  className?: string;
 }
 
 const Ribbons: React.FC<RibbonsProps> = ({
-  colors = ['#ff9346', '#7cff67', '#ffee51', '#5227FF'],
   baseSpring = 0.03,
   baseFriction = 0.9,
   baseThickness = 30,
@@ -28,15 +39,59 @@ const Ribbons: React.FC<RibbonsProps> = ({
   enableFade = false,
   enableShaderEffect = false,
   effectAmplitude = 2,
-  backgroundColor = [0, 0, 0, 0],
+  className,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [colors, setColors] = useState([
+    "hsl(var(--primary))",
+    "hsl(var(--secondary))",
+    "hsl(var(--accent))",
+    "hsl(var(--muted))",
+  ]);
+  const [backgroundColor, setBackgroundColor] = useState([0, 0, 0, 0]);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const computedStyle = getComputedStyle(containerRef.current);
+      const primary = computedStyle.getPropertyValue("--primary").trim();
+      const secondary = computedStyle.getPropertyValue("--secondary").trim();
+      const accent = computedStyle.getPropertyValue("--accent").trim();
+      const muted = computedStyle.getPropertyValue("--muted").trim();
+      const background = computedStyle
+        .getPropertyValue("--background")
+        .trim();
+      setColors([
+        `hsl(${primary})`,
+        `hsl(${secondary})`,
+        `hsl(${accent})`,
+        `hsl(${muted})`,
+      ]);
+      if (background) {
+        const [h, s, l] = background.match(/\d+/g)!.map(Number);
+        const [r, g, b] = hslToRgb(h, s, l);
+        setBackgroundColor([r / 255, g / 255, b / 255, 0]);
+      }
+    }
+  }, []);
+
+  function hslToRgb(h: number, s: number, l: number) {
+    s /= 100;
+    l /= 100;
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) =>
+      l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return [255 * f(0), 255 * f(8), 255 * f(4)];
+  }
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const renderer = new Renderer({ dpr: window.devicePixelRatio || 2, alpha: true });
+    const renderer = new Renderer({
+      dpr: window.devicePixelRatio || 2,
+      alpha: true,
+    });
     const gl = renderer.gl;
     if (Array.isArray(backgroundColor) && backgroundColor.length === 4) {
       gl.clearColor(
@@ -49,11 +104,11 @@ const Ribbons: React.FC<RibbonsProps> = ({
       gl.clearColor(0, 0, 0, 0);
     }
 
-    gl.canvas.style.position = 'absolute';
-    gl.canvas.style.top = '0';
-    gl.canvas.style.left = '0';
-    gl.canvas.style.width = '100%';
-    gl.canvas.style.height = '100%';
+    gl.canvas.style.position = "absolute";
+    gl.canvas.style.top = "0";
+    gl.canvas.style.left = "0";
+    gl.canvas.style.width = "100%";
+    gl.canvas.style.height = "100%";
     container.appendChild(gl.canvas);
 
     const scene = new Transform();
@@ -131,9 +186,9 @@ const Ribbons: React.FC<RibbonsProps> = ({
       const width = container.clientWidth;
       const height = container.clientHeight;
       renderer.setSize(width, height);
-      lines.forEach(line => line.polyline.resize());
+      lines.forEach((line) => line.polyline.resize());
     }
-    window.addEventListener('resize', resize);
+    window.addEventListener("resize", resize);
 
     const center = (colors.length - 1) / 2;
     colors.forEach((color, index) => {
@@ -187,7 +242,7 @@ const Ribbons: React.FC<RibbonsProps> = ({
       let x: number, y: number;
       if (!container) return;
       const rect = container.getBoundingClientRect();
-      if ('changedTouches' in e && e.changedTouches.length) {
+      if ("changedTouches" in e && e.changedTouches.length) {
         x = e.changedTouches[0].clientX - rect.left;
         y = e.changedTouches[0].clientY - rect.top;
       } else if (e instanceof MouseEvent) {
@@ -201,9 +256,9 @@ const Ribbons: React.FC<RibbonsProps> = ({
       const height = container.clientHeight;
       mouse.set((x / width) * 2 - 1, (y / height) * -2 + 1, 0);
     }
-    container.addEventListener('mousemove', updateMouse);
-    container.addEventListener('touchstart', updateMouse);
-    container.addEventListener('touchmove', updateMouse);
+    container.addEventListener("mousemove", updateMouse);
+    container.addEventListener("touchstart", updateMouse);
+    container.addEventListener("touchmove", updateMouse);
 
     const tmp = new Vec3();
     let frameId: number;
@@ -214,8 +269,9 @@ const Ribbons: React.FC<RibbonsProps> = ({
       const dt = currentTime - lastTime;
       lastTime = currentTime;
 
-      lines.forEach(line => {
-        tmp.copy(mouse)
+      lines.forEach((line) => {
+        tmp
+          .copy(mouse)
           .add(line.mouseOffset)
           .sub(line.points[0])
           .multiply(line.spring);
@@ -232,7 +288,8 @@ const Ribbons: React.FC<RibbonsProps> = ({
           }
         }
         if (line.polyline.mesh.program.uniforms.uTime) {
-          line.polyline.mesh.program.uniforms.uTime.value = currentTime * 0.001;
+          line.polyline.mesh.program.uniforms.uTime.value =
+            currentTime * 0.001;
         }
         line.polyline.updateGeometry();
       });
@@ -242,10 +299,10 @@ const Ribbons: React.FC<RibbonsProps> = ({
     update();
 
     return () => {
-      window.removeEventListener('resize', resize);
-      container.removeEventListener('mousemove', updateMouse);
-      container.removeEventListener('touchstart', updateMouse);
-      container.removeEventListener('touchmove', updateMouse);
+      window.removeEventListener("resize", resize);
+      container.removeEventListener("mousemove", updateMouse);
+      container.removeEventListener("touchstart", updateMouse);
+      container.removeEventListener("touchmove", updateMouse);
       cancelAnimationFrame(frameId);
       if (gl.canvas && gl.canvas.parentNode === container) {
         container.removeChild(gl.canvas);
@@ -266,7 +323,12 @@ const Ribbons: React.FC<RibbonsProps> = ({
     backgroundColor,
   ]);
 
-  return <div ref={containerRef} className="relative w-full h-full" />;
+  return (
+    <div
+      ref={containerRef}
+      className={cn("relative w-full h-full", className)}
+    />
+  );
 };
 
 export default Ribbons;
